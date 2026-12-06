@@ -1,0 +1,5 @@
+seed,english_val_auc,swedish_mean_within_word_auc,ci_low,ci_high,pooled_auc,official_f1_at_english_threshold,official_f1_at_0.5
+42,0.723,0.571,0.504,0.639,0.718,0.404,0.394
+100,0.722,0.578,0.494,0.664,0.572,0.390,0.376
+2026,0.720,0.572,0.496,0.647,0.568,0.389,0.385
+mean,0.722,0.5736,0.508,0.644,,0.394,0.385

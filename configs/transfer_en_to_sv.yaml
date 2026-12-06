@@ -1,0 +1,12 @@
+# Pre-registered in docs/decisions/0026-english-transfer-preregistration.md. Needs a GPU (free T4 is enough).
+name: transfer_en_to_sv
+task: transfer
+seeds: [42, 100, 2026]
+n_train_usages: 30000
+n_val_usages: 2000
+val_lemma_fraction: 0.1
+epochs: 2
+lr: 2.0e-5
+batch_size: 32
+max_length: 192
+radius: 160

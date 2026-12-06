@@ -1,0 +1,9 @@
+# Faithful reproduction of the reference system (frozen XLM-R + per-word poly SVM + inner-OOF thresholds).
+name: frozen_svm
+task: subtask2
+data_dir: data/raw/dev/SV
+pooling: {view: target, upper: [9, 10, 11, 12], middle: [5, 6, 7, 8], radius: 160, max_length: 512}
+svm: {C: 1.0, degree: 2, coef0: 1.0, gamma: scale, class_weight: balanced, scale: true, random_state: 42}
+calibration: {shrinkage: 0.5, grid_start: 0.025, grid_end: 0.975, grid_points: 77}
+cv: {outer_splits: 5, inner_splits: 3, seeds: [42]}
+batch_size: 8

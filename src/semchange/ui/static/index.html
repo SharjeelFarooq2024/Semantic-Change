@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SemEval-SV Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo">SV</span>
+      <div><h1>SemEval-SV Workbench</h1><p>Swedish sense discovery, semantic change and target-sense matching</p></div></div>
+    <button id="theme" type="button" aria-label="Toggle dark mode">Dark mode</button>
+  </header>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="overview" class="active">Overview</button>
+    <button role="tab" data-tab="senses">Senses &amp; change</button>
+    <button role="tab" data-tab="ablations">Ablations</button>
+    <button role="tab" data-tab="corpus">Corpus explorer</button>
+    <button role="tab" data-tab="studio">Subtask 2 studio</button>
+  </nav>
+  <main>
+    <section id="overview" class="panel active"></section>
+    <section id="senses" class="panel">
+      <div class="row"><label>Target word <select id="sense-word"></select></label></div>
+      <div id="sense-body"></div>
+    </section>
+    <section id="ablations" class="panel"></section>
+    <section id="corpus" class="panel">
+      <div class="row">
+        <label>Word <select id="f-word"><option value="all">all</option></select></label>
+        <label>Period <select id="f-period"><option value="all">all</option></select></label>
+        <label>Outcome <select id="f-outcome">
+          <option value="all">all</option><option value="errors">errors only</option>
+          <option value="false_negative">false negatives</option><option value="false_positive">false positives</option>
+          <option value="true_positive">true positives</option><option value="true_negative">true negatives</option></select></label>
+        <label>Search <input id="f-q" type="search" placeholder="text contains…"></label>
+      </div>
+      <div id="corpus-meta" class="muted"></div>
+      <div id="corpus-rows"></div>
+      <div class="row"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div>
+    </section>
+    <section id="studio" class="panel">
+      <p class="muted">Classifies a usage with the reference model trained on all development rows (loads the encoder on first use; restricted to the ten trained words).</p>
+      <div class="row">
+        <label>Word <select id="s-word"></select></label>
+      </div>
+      <p id="s-def" class="muted"></p>
+      <label class="block">Sentence <textarea id="s-text" rows="3" maxlength="8000"></textarea></label>
+      <div class="row">
+        <button id="s-mark" type="button">Use selected text as target</button>
+        <span>Target: <code id="s-target">none</code></span>
+        <button id="s-run" type="button" class="primary">Classify</button>
+      </div>
+      <div id="s-out" class="card" hidden></div>
+    </section>
+  </main>
+  <footer class="muted">Scores are development cross-validation results, not hidden-test results.</footer>
+  <script src="/app.js"></script>
+</body>
+</html>

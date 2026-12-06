@@ -1,0 +1,4 @@
+system,official_f1_mean,diff_vs_reference,ci_low,ci_high,sign_flip_p,words_improved,holm_p_family_5
+ens_ref_last2_split,0.7567,0.0110,0.0014,0.0204,0.0625,7,0.3125
+finetune_multitask,0.7541,0.0084,-0.0338,0.0562,0.7363,6,1.0000
+vote_svm_ens_ft,0.7537,0.0080,-0.0002,0.0159,0.0977,7,0.3906

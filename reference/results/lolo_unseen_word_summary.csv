@@ -1,0 +1,5 @@
+system,protocol,official_f1,note
+global_prior,LOLO,0.3613,constant score = training positive rate
+frozen_pair_logreg,LOLO,0.398-0.447,"exploratory grid: C in {0.001,0.01,0.1} x calibration {off,on}"
+finetuned_cross_encoder_seed42,LOLO,0.3295,"XLM-R base, 4 epochs, threshold 0.5; learns word priors, within-word AUC ~0.4-0.5"
+per_word_svm,in-vocabulary CV (not comparable),0.7457,3-seed mean; cannot score unseen words

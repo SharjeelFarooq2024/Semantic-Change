@@ -1,0 +1,11 @@
+# Pre-registered in docs/decisions/0027-frozen-pair-classifier-preregistration.md. GPU recommended for encoding.
+name: transfer_frozen_en_to_sv
+task: transfer
+system: frozen_lr
+seeds: [42, 100, 2026]
+n_train_usages: 20000
+n_val_usages: 2000
+val_lemma_fraction: 0.1
+lr_c: 0.01
+batch_size: 64
+radius: 160

@@ -1,0 +1,7 @@
+# Fine-tuned XLM-R cross-encoder over (definition, usage with marked target). Needs a GPU (see README).
+name: lolo_cross_encoder
+task: lolo
+system: cross_encoder
+seeds: [42, 100, 2026]
+calibrate: false
+cross_encoder: {epochs: 4, lr: 2.0e-5, batch_size: 16, max_length: 256, radius: 160}

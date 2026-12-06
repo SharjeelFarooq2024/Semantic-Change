@@ -1,0 +1,7 @@
+# Frozen XLM-R usage + definition embeddings, interaction features, one shared logistic regression.
+name: lolo_pair_lr
+task: lolo
+system: pair_lr
+seeds: [42]
+calibrate: true
+pair_lr_c: 0.01

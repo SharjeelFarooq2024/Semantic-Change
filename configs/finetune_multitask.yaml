@@ -1,0 +1,13 @@
+# Multi-task fine-tuning: shared XLM-R, per-word heads, same nested protocol as frozen_svm.yaml. Needs a GPU.
+name: finetune_multitask
+task: finetune
+seeds: [42, 100, 2026]
+epochs: 4
+lr: 2.0e-5
+head_lr: 1.0e-3
+batch_size: 16
+max_length: 256
+radius: 160
+layers: [9, 10, 11, 12]
+calibration: {shrinkage: 0.5, grid_start: 0.025, grid_end: 0.975, grid_points: 77}
+cv: {outer_splits: 5, inner_splits: 3, seeds: [42]}

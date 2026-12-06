@@ -1,0 +1,5 @@
+system,mean_official_f1_6_seeds,diff_vs_reference,bootstrap_ci_low,bootstrap_ci_high,sign_flip_p,holm_p_3_tests,words_improved_of_10
+frozen_svm (reference),0.7450,,,,,,
+ens_ref_last2,0.7499,0.0050,-0.0023,0.0129,0.2676,0.2676,
+ens_ref_last2_split,0.7575,0.0125,0.0029,0.0251,0.0273,0.0762,8
+ens_four_views,0.7559,0.0109,0.0033,0.0192,0.0254,0.0762,

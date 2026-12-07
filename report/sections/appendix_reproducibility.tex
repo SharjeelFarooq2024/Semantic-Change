@@ -1,0 +1,35 @@
+Everything runs from the repository root after \texttt{uv sync --extra dev --extra notebooks}
+(Python~$\geq$3.11; the lock file pins every dependency). The pinned encoder ($\approx$1.1\,GB) is
+downloaded on first use and its file hashes are verified.
+
+\begin{table}[ht]
+\centering\small
+\caption{Execution order and expected outputs.}
+\begin{tabular}{@{}p{6.4cm}p{8.4cm}@{}}
+\toprule
+Command & Output \\
+\midrule
+\texttt{semchange features} & per-usage feature cache (\texttt{.cache/}) \\
+\texttt{semchange reproduce subtask2} & 0 disagreements with the original 1{,}983 predictions; official F1 0.7632764947919356 \\
+\texttt{semchange compare} & baselines, retrieval systems and ablations over 3 seeds, with paired intervals and Holm-corrected tests (\cref{tab:systems,tab:ablations}) \\
+\texttt{semchange sweep layers|svm|ensembles} & sweeps and pre-declared ensembles \\
+\texttt{semchange subtask1} & Subtask~1 clustering and label-free baselines (\cref{tab:subtask1}) \\
+\texttt{semchange analyze} & error-analysis tables (\cref{sec:errors}) \\
+\texttt{semchange run configs/lolo\_*.yaml} & unseen-word (leave-one-lemma-out) systems \\
+\texttt{semchange colab run configs/finetune\_multitask.yaml} & fine-tuned model (GPU) \\
+\texttt{semchange colab run configs/transfer\_frozen\_en\_to\_sv.yaml} & English-to-Swedish transfer (GPU) \\
+\texttt{python scripts/make\_report\_assets.py} & every table and figure of this paper, from \texttt{reference/results/} \\
+\texttt{pytest} & fast test suite; \texttt{pytest -m "slow and network"} runs the parity tests \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Artefacts.}
+Each run writes a self-describing folder (\texttt{runs/}) with the configuration, metrics, all
+out-of-fold predictions, the environment and the git revision. The tables used in this paper are copied
+to \texttt{reference/results/}, and the original project's golden outputs, with checksums, are in
+\texttt{reference/legacy/}. Every design decision, including each pre-registration and its outcome, is recorded
+in \texttt{docs/decisions/} (records 0001--0028). The Swedish development data are in
+\texttt{data/raw/dev/SV/} with SHA-256 checksums. Check the shared-task terms before redistributing them.
+Encoder weights are not redistributed: they are downloaded at a pinned revision. The English synthetic data
+are downloaded at run time with checksums and are not stored.

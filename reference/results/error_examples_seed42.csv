@@ -1,0 +1,7 @@
+,word,period_label,score,threshold,text,category
+1908,motiv,1896-1899,0.7991055077649628,0.4125,"Jag hade väntat finna en rikedom af orientaliska motiv i Bndapestarkitektnren , men på få undantag när har min väntan blifvit besviken .",false_positive
+1883,motiv,1896-1899,0.7904675556102158,0.4125,"Kring det väldiga fönstret löper en fris med motiv af sädeskärfvar och stvfmorsblommor , hvilket återkommer öfverallt i de dekorativa anordningarne och åt desamma gifver en enhetlig prägel af tilltalande verkan ; sjelfva fönstret har ett veckadt förhänge , prydt med stiliserade klöfverblad och klöfverblommor på douce botten .",false_positive
+969,fru,1912-1915,0.85931568404967,0.49380984298276803,"den femte i ordningen , var i lördags anordnad å Malungs folkhög:ko !a , livarvid medverkade fru Jakobson samt kandidat och fru Lindeberg äfvensom eleverna ( med unison snng ) .",false_positive
+9,kvinna,2022-2023,0.18494082752784285,0.4390442347285397,"Tre av fyra kvinnor som blivit intervjuade i en utredning som handlar om att leva med skyddade personuppgifter , har någon gång fått sina uppgifter röjda .",false_negative
+651,dumpa,2006-2007,0.24107169848902446,0.48880450121090024,Länsstyrelsen i Västernorrland har beslutat om nya undersökningar av de tusentals tunnor som dumpats i havet utanför Åstön i Sundsvallsbukten .,false_negative
+701,dumpa,2006-2007,0.2183103176711706,0.4489648246334718,Den 31-årige man som erkänt att han styckmördat sin sambo och dumpat kvinnans kroppsdelar i sjön Yngern utanför Södertälje häktades i dag .,false_negative

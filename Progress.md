@@ -30,7 +30,7 @@ Everything here is a **development-set** study; no hidden-test score exists.
 | Subtask 1 | 1a B-cubed F1 **0.6694**; 1b Spearman **0.4229** |
 | Unseen words | **No working system** (best attempt 0.574 mean within-word AUC, below the 0.60 bar set in advance) |
 | Honest status | Same accuracy as the original team's model; gains are in correctness, reproducibility, evidence quality and understanding |
-| Code state | 72 fast tests pass, ruff and mypy clean, every public symbol has a docstring, 27 decision records |
+| Code state | 89 fast tests pass, ruff and mypy clean, every public symbol has a docstring, 28 decision records |
 | Compute used | Laptop CPU (12 logical cores, 7.2 GB RAM); free-tier Google Colab T4 GPU |
 
 What the project is, in one paragraph: a team's three-assignment codebase was re-implemented from scratch as one
@@ -224,7 +224,11 @@ förort 0.827, herre 0.585, kvinna 0.836, motiv 0.920, skär 0.673, suga 0.880.
 | No calibration (fixed 0.5) | 0.7134 | 0.0088 | -0.0323 | [-0.0638, -0.0065] | yes |
 
 Interpretation to report: only threshold calibration (global-only and none), and dropping the upper layers, have
-intervals excluding zero; the rest are within noise with ten words and three seeds. The majority rule has the
+intervals excluding zero; the rest are within noise with ten words and three seeds. **Update (ADR 0028):** after
+Holm correction of exact sign-flip tests over the nine ablations, none is significant at 0.05 (closest: global
+threshold only, Holm p = 0.053; no calibration 0.42). Calibration is the clearest effect, not an established one.
+Definition-retrieval baselines (Assignment 2 proposal) on the same splits: BM25 0.4575, dense (XLM-R cosine)
+0.4588, RRF hybrid 0.4678; every baseline is worse than the reference after Holm (p <= 0.020). The majority rule has the
 highest pooled accuracy-style scores but the lowest official F1: the metric exposes minority-class failure.
 Intervals condition on the same out-of-fold predictions and ignore retraining variance.
 
@@ -435,7 +439,7 @@ Write the README for someone who has never seen the project. Required, in this o
    definition sources and licences (CC-BY-4.0 for sentences; the definitions' licence is **unverified**); the task
    website's CC BY-NC-ND notice applies to the website content, not stated for the data. Say plainly to check terms
    before redistributing.
-10. **Testing and quality**: `uv run pytest` (72 fast tests), slow parity tests (`-m "slow and network"`), notebooks
+10. **Testing and quality**: `uv run pytest` (89 fast tests), slow parity tests (`-m "slow and network"`), notebooks
     with `--nbmake`, `ruff`, `mypy`, docstring enforcement.
 11. **Reproducibility notes**: seeds, nested CV, in-project fold algorithm (ADR 0018), numbers identical across CPU/
     GPU/wheel; GPU runs of new code may flip a few borderline predictions.
@@ -449,7 +453,8 @@ Keep claims identical to this file. Do not add badges, leaderboards or performan
 ### 12.1 Allowed claims
 * Exact reproduction of the original Subtask 1 and 2 results (CPU, GPU, wheel).
 * Seen-word Subtask 2 performance 0.7457 ± 0.0153 (3 seeds), seed-42 0.7633, on **development CV**.
-* Threshold calibration is the component with the clearest, statistically visible contribution.
+* Threshold calibration is the component with the clearest contribution (bootstrap intervals exclude zero), but
+  no single ablation survives Holm correction over the nine ablations (ADR 0028).
 * Four different methods reach about 0.75 on seen words; none is shown better than the reference after correction.
 * Unseen-word classification is not solved; the best English-trained attempt shows weak partial transfer (0.574 AUC).
 * Engineering and evidence-quality improvements listed in section 15.
@@ -586,7 +591,7 @@ definition-matching signal there (AUC 0.72), with weak transfer to Swedish (0.57
 analysis); an offline workbench of about 600 lines (overview, senses and change, ablations, corpus explorer, live
 studio) with tests; an optional Colab GPU runner hardened against real failures (readiness wait, transfer retries,
 no silence limit, URL/token redaction, no credential handling); docstrings on every public symbol, enforced by
-ruff; 72 fast tests plus slow parity tests; 27 decision records.
+ruff; 89 fast tests plus slow parity tests; 28 decision records.
 **Practical lessons worth one paragraph in the report:** free-tier Colab can leave untracked VMs after a timed-out
 provisioning call; heavy debugging jobs belong on the GPU, not on a small laptop (a local job once exhausted RAM).
 

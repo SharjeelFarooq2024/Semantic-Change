@@ -1,0 +1,76 @@
+\paragraph{Formal task.}
+For a target word $w$ the task provides usages $u=(s,[a,b),t)$: a sentence $s$, the half-open
+character offsets $[a,b)$ of the target occurrence, and a period $t\in\{t_1,\dots,t_{10}\}$.
+Subtask~2 also gives a definition $d_w$ of one sense of $w$ and asks for $\hat z(u)\in\{0,1\}$,
+i.e.\ whether $u$ expresses $d_w$. The official score is the two-class macro F1 \emph{within} each word,
+averaged over words:
+\begin{equation}
+  \mathrm{F1}_{\text{off}}=\frac{1}{|W|}\sum_{w\in W}\tfrac12\bigl(\mathrm{F1}^{(1)}_w+\mathrm{F1}^{(0)}_w\bigr).
+  \label{eq:official}
+\end{equation}
+Every word counts equally, and inside a word the minority class counts as much as the majority class.
+Subtask~1a scores a partition of each word's usages against gold senses with extended B-cubed F1,
+macro-averaged over words; a usage may carry several gold senses
+\citep{amigo2009bcubed}. Subtask~1b turns sense distributions into change: for adjacent observed
+periods $p,p'$ of a word, with a usage of $k$ senses adding $1/k$ to each,
+\begin{equation}
+  \Delta_w(p,p')=\mathrm{JSD}_2\bigl(P_w(\cdot\mid p)\,\|\,P_w(\cdot\mid p')\bigr)^{1/2},
+\end{equation}
+and the score is Spearman's $\rho$ between gold and predicted $\Delta$ over all pairs where both periods
+have at least ten usages. Our metric code is tested against the vendored official evaluator
+\citep{semeval2027evaluator}.
+
+\paragraph{Data.}
+The task covers six languages, but only the Swedish development set was available to us: the official
+training data on Codabench needs a registered account, which we did not have. All experiments therefore
+use 1{,}983 Swedish usages of 10 words from 1880--2023 (\cref{tab:data}), of which 705 (35.6\%) are positive.
+Four words occur only after 2006, one only before 1916, and five in both eras, with a 90-year gap between
+them. The positive rate ranges from 5.7\% (\word{fröken}) to 94.6\% (\word{exportera}). The Subtask~1
+gold is multi-sense: 1{,}721 usages have one sense, 244 two and 18 three (13.2\% multi-sense). The binary
+label is a projection of it: for every word, one sense id reproduces all its Subtask~2 labels
+(its presence $\Leftrightarrow$ label 1). Twenty usages fall in near-duplicate groups (token-set Jaccard
+$\geq0.8$; largest group 4).
+
+\begin{table}[ht]
+\centering\small
+\caption{Swedish development data per word. Hist./Mod.: usages from 1880--1915 / 2006--2023.
+Multi: share of usages with more than one gold sense.}
+\label{tab:data}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Word & POS & $n$ & Hist. & Mod. & Pos.\ rate & Senses & Multi \\
+\midrule
+\word{dumpa} \gloss{dump} & VB & 145 & 0 & 145 & 31.0\% & 6 & 29.0\% \\
+\word{exportera} \gloss{export} & VB & 149 & 0 & 149 & 94.6\% & 3 & 0.0\% \\
+\word{fru} \gloss{wife; Mrs} & NN & 274 & 124 & 150 & 89.4\% & 5 & 28.8\% \\
+\word{fröken} \gloss{Miss; teacher} & NN & 174 & 127 & 47 & 5.7\% & 4 & 4.0\% \\
+\word{förort} \gloss{suburb} & NN & 150 & 0 & 150 & 49.3\% & 3 & 52.7\% \\
+\word{herre} \gloss{lord; gentleman} & NN & 283 & 134 & 149 & 7.1\% & 8 & 14.8\% \\
+\word{kvinna} \gloss{woman} & NN & 290 & 140 & 150 & 22.8\% & 5 & 2.1\% \\
+\word{motiv} \gloss{motif; motive} & NN & 291 & 145 & 146 & 18.2\% & 5 & 0.7\% \\
+\word{skär} \gloss{pure; pink} & JJ & 98 & 98 & 0 & 27.6\% & 6 & 3.1\% \\
+\word{suga} \gloss{suck} & VB & 129 & 0 & 129 & 18.6\% & 12 & 1.6\% \\
+\midrule
+Total & & 1{,}983 & 768 & 1{,}215 & 35.6\% & & 13.2\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Exploratory findings that shaped the method.}
+We report each as observation $\rightarrow$ implication (full analysis in notebook~02).
+\begin{enumerate}
+\item \textbf{Class imbalance dominates.} The per-word majority rule reaches 0.817 accuracy but only
+  0.454 official F1 $\rightarrow$ class weights and per-word calibrated thresholds.
+\item \textbf{Surface cues are weak.} Mean length is 178 vs.\ 174 characters for labels 0/1, and the
+  relative target position is 0.458 vs.\ 0.505. Content-word overlap with the definition is 0.007
+  vs.\ 0.012, so positives overlap 1.7$\times$ more but the overlap is tiny in absolute terms
+  $\rightarrow$ no length features; lexical matching to the definition is unlikely to work.
+\item \textbf{Sense prevalence drifts over time.} \word{herre} in the defined sense falls from 0.29
+  (early) to 0.00 (modern), and \word{motiv} from about 0.34--0.52 to 0.07--0.13 $\rightarrow$ period is
+  informative but would not transfer to unseen periods; era must be controlled in the error analysis.
+\item \textbf{Target pooling separates labels better.} The label silhouette in frozen space is 0.068 for
+  target sub-word pooling vs.\ 0.037 for whole-window pooling $\rightarrow$ target-token pooling and
+  a non-linear head.
+\item \textbf{Near-duplicates and OCR.} 20 near-duplicate usages, and old orthography and OCR noise in
+  early periods $\rightarrow$ grouped splits; OCR as a pre-defined error attribute.
+\end{enumerate}

@@ -1,0 +1,160 @@
+\subsection{Ablation analysis}\label{sec:ablation}
+
+Each ablation changes one component of the reference and keeps the features, splits, seeds and scorer
+fixed (\cref{tab:ablations,fig:ablations}). Every learned transformation is refitted inside the training
+folds and the features carry no labels, so differences cannot come from leakage or from changes in data
+coverage.
+
+\begin{table}[ht]
+\centering\small
+\caption{Ablations of the reference (seeds 42/100/2026). Holm: exact sign-flip test over ten words,
+corrected across the nine ablations.}
+\label{tab:ablations}
+\resizebox{\linewidth}{!}{\input{tables/ablations}}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.68\linewidth]{fig_ablations.pdf}
+\caption{Change in official F1 when one component is removed; bars are 95\% paired bootstrap intervals.}
+\label{fig:ablations}
+\end{figure}
+
+\paragraph{Hypothesis $\rightarrow$ observation.}
+\begin{itemize}
+\item \emph{Calibration helps.} No calibration ($-3.23$ points) and a global-only threshold ($-1.98$) have
+  bootstrap intervals that exclude zero. Together with layers 5--8 only, they are the only ablations that
+  do. The global-only threshold is the closest of all to significance after correction (Holm $p=0.053$). Per-word thresholds without shrinkage are equal to the
+  reference ($+0.08$) with a much smaller seed SD (0.0027 vs.\ 0.0153), so the shrinkage we use adds nothing.
+\item \emph{Target-token pooling helps} ($-2.98$ for whole-window pooling) and \emph{scaling helps} ($-3.03$):
+  the mean losses are large, but the intervals are wide and include zero. Both effects vary strongly
+  between words.
+\item \emph{Two layer groups help}: layers 5--8 alone lose $-1.48$ (interval excludes zero), layers 9--12
+  alone $-1.11$. The layer sweep (\cref{fig:layers}) explains this: layers 11--12 alone are as good as or better
+  than the reference, so the gain comes from the upper layers, not from combining groups.
+\item \emph{Polynomial kernel and class weights} ($-1.05$ and $-0.73$) are within noise.
+\end{itemize}
+\textbf{Effect vs.\ variance.} With ten words and Holm correction over nine comparisons, \emph{no single
+ablation is significant at 0.05}. The consistent direction (eight of nine ablations lose on the mean)
+and the two calibration intervals are the strongest evidence. We therefore claim that calibration
+matters, as the component with the clearest effect, but we do not claim an established ranking of the
+components.
+
+\paragraph{Interactions.} Scaling and kernel interact: standardisation sets the geometry the
+polynomial kernel works in, and the unscaled variant also has the lowest pooled F1 (0.819). Pooling interacts
+with the task: whole-window pooling hurts Subtask~2, yet the original project's matched Subtask~1 control
+found it raises B-cubed F1. Supervision finds the sense direction in target-token space, whereas
+unsupervised clustering of the same space also follows topic and era.
+
+\subsection{Error analysis}\label{sec:errors}
+
+\paragraph{Protocol.} We analyse the 223 out-of-fold errors of seed 42 (141 false positives, 82 false
+negatives; error rate 11.2\%). Before reading any example we fixed eight binary attributes, each with a
+hypothesis, computed automatically from metadata and text:
+\begin{itemize}
+\item the word's minority label (class imbalance);
+\item several gold senses, and the narrower case of target sense plus another sense (annotation ambiguity);
+\item historical period (diachronic language);
+\item pre-1906 spelling cues (orthography);
+\item OCR-garbled tokens (digitisation);
+\item inflected target form (morphology);
+\item a near-duplicate context (repetition).
+\end{itemize}
+Because word, era and imbalance are confounded (\cref{tab:data}), each attribute is reported pooled and as
+the mean \emph{within-word} difference in error rate, over words with at least five usages on each side.
+Examples are chosen automatically: the largest distance between score and the row's own calibrated
+threshold.
+
+\begin{table}[ht]
+\centering\small
+\caption{Error rate by pre-defined attribute (seed 42). RR: risk ratio; Holm: Fisher exact tests corrected
+over the eight attributes.}
+\label{tab:errattr}
+\resizebox{\linewidth}{!}{\input{tables/error_attributes}}
+\end{table}
+
+\paragraph{What explains the errors (\cref{tab:errattr}).}
+\begin{enumerate}
+\item \textbf{Class imbalance is the largest factor.} Usages carrying the word's minority label are wrong
+  27.2\% of the time vs.\ 7.7\% (RR 3.5), and the gap holds within all ten words ($+26.9$ points).
+\item \textbf{Annotation ambiguity is second.} Usages annotated with the target sense \emph{and} another
+  sense are positive by the label projection but are missed 24.3\% of the time (RR 2.5; $+15.6$ within
+  words). They produce 45 of the 82 false negatives.
+\item \textbf{Historical language matters, OCR noise does not.} Pre-1916 usages err twice as often (16.4\%
+  vs.\ 8.0\%), and the gap survives within the five words attested in both eras ($+12.4$). Old spelling
+  adds little within words ($+4.8$). OCR-garbled text is \emph{not} more error-prone (8.7\% vs.\ 11.5\%;
+  Holm $p=0.72$): the difficulty of old text is semantic, not character-level.
+\item \textbf{Morphology and repetition do not matter} (inflected forms $-3.2$ within words; one error among
+  20 near-duplicates).
+\end{enumerate}
+
+\begin{table}[ht]
+\centering\small
+\begin{minipage}[t]{0.52\linewidth}\centering
+\caption{One primary category per error, assigned in the fixed priority order shown.}
+\label{tab:errprimary}
+\resizebox{\linewidth}{!}{\input{tables/error_primary}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\linewidth}\centering
+\caption{Errors per word (seed 42) with the three-seed F1, ordered by F1.}
+\label{tab:errword}
+\resizebox{\linewidth}{!}{\input{tables/error_by_word}}
+\end{minipage}
+\end{table}
+
+\paragraph{Error categories.} With one category per error (\cref{tab:errprimary}), half (113, 50.7\%) are false
+positives explained by none of the other attributes. The gold senses show what they are: \textbf{confusion with
+one neighbouring sense}. All of \word{dumpa}'s false positives carry the same non-target sense, as do 95\% of
+\word{kvinna}'s and 83\% of \word{exportera}'s. Mixed-sense usages (20.2\%) and minority-label misses (24.2\%)
+make up most of the rest, and OCR noise only 4.9\%. By word (\cref{tab:errword}), \word{herre} is the
+weakest: with a 7.1\% positive rate and eight senses it recovers only 25\% of its defined-sense usages. For
+\word{fru} and \word{exportera} the rare class is the \emph{other} sense, with recall 0.34 and 0.25.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.5\linewidth]{fig_margin.pdf}
+\caption{Error rate by distance between score and calibrated threshold (seed 42, all 1{,}983 usages).}
+\label{fig:margin}
+\end{figure}
+
+\paragraph{Confidence and stability.} Errors concentrate near the threshold (\cref{fig:margin}): 37\% of
+usages within 0.05 are wrong, against 3\% beyond 0.2. Across the three seeds 1{,}653 usages are never wrong,
+179 are wrong under one or two seeds and 151 under all three. These 151 systematic errors are candidates
+for annotation review.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Most confident errors of seed 42 (selected automatically; quoted verbatim including OCR errors;
+glosses ours). Score/$\tau$: SVM score and calibrated threshold; senses: gold Subtask~1 ids, with the
+target sense id given in the explanation.}
+\label{tab:examples}
+\begin{tabular}{@{}p{1.7cm}p{6.9cm}cp{4.2cm}@{}}
+\toprule
+Error & Usage (period) & Score/$\tau$ & Explanation \\
+\midrule
+FP \word{motiv} & \emph{\ldots en rikedom af orientaliska \textbf{motiv} i Bndapestarkitektnren\ldots}
+\gloss{a wealth of oriental motifs in Budapest architecture} (1896) & .80/.41 &
+Ornament in architecture, annotated as sense 2, not the target 3 (subject of artistic depiction): a fine
+boundary between neighbouring senses. \\
+\addlinespace
+FP \word{fru} & \emph{\ldots livarvid medverkade \textbf{fru} Jakobson samt kandidat och fru Lindeberg\ldots}
+\gloss{Mrs Jakobson and Mrs Lindeberg took part} (1912) & .86/.49 &
+A title before a surname, annotated as sense 1, not the target 5 (\gloss{wife}): exactly the historical
+contrast the task is about. \\
+\addlinespace
+FN \word{kvinna} & \emph{Tre av fyra \textbf{kvinnor} som blivit intervjuade i en utredning\ldots}
+\gloss{Three of four women interviewed in an inquiry} (2022) & .19/.44 &
+Annotated with sense 3 and the target 4 (women as a group): a mixed-sense positive. \\
+\addlinespace
+FN \word{dumpa} & \emph{\ldots de tusentals tunnor som \textbf{dumpats} i havet\ldots}
+\gloss{the thousands of barrels dumped in the sea} (2006) & .24/.49 &
+Annotated with sense 5 and the target 7 (let fall, lower down): a mixed-sense positive. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Annotation ambiguity, label noise and dataset artefacts.} (i) The binary label is a deterministic
+projection of the sense annotation, so every usage tagged with the target and another sense becomes a full
+positive; 20\% of errors are such cases (\cref{tab:examples}, rows 3--4). (ii) Some gold boundaries are fine
+(\word{motiv} in architecture). (iii) The extreme base rates reward majority shortcuts on pooled metrics
+(\cref{sec:main}), and the residual errors still fall disproportionately on minority labels.

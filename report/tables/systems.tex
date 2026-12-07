@@ -1,0 +1,13 @@
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+System & Official F1 & SD & Pooled F1 & Acc. & $\Delta$ vs.\ ref. [95\% CI] & Words $>$ ref. & Holm $p$ \\
+\midrule
+Per-word majority & 0.4543 & 0.0017 & 0.7829 & 0.8169 & -0.2914 [-0.3623, -0.2164] & 0/10 & 0.012 \\
+BM25 definition retrieval & 0.4575 & 0.0121 & 0.5304 & 0.6053 & -0.2882 [-0.3565, -0.2174] & 0/10 & 0.012 \\
+Dense (XLM-R cosine) retrieval & 0.4588 & 0.0035 & 0.6012 & 0.6510 & -0.2869 [-0.3532, -0.2188] & 0/10 & 0.012 \\
+RRF hybrid retrieval (Asg.\ 2) & 0.4678 & 0.0046 & 0.6015 & 0.6381 & -0.2780 [-0.3430, -0.2096] & 0/10 & 0.012 \\
+TF-IDF + LR (per word) & 0.6525 & 0.0063 & 0.8406 & 0.8509 & -0.0932 [-0.1439, -0.0425] & 1/10 & 0.020 \\
+TF-IDF + linear SVM (per word) & 0.6589 & 0.0094 & 0.8397 & 0.8492 & -0.0868 [-0.1375, -0.0340] & 2/10 & 0.020 \\
+\textbf{XLM-R + per-word poly SVM (ref.)} & 0.7457 & 0.0153 & 0.8728 & 0.8818 & -- & -- & -- \\
+\bottomrule
+\end{tabular}

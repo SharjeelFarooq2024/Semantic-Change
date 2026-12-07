@@ -27,10 +27,14 @@ seeds: no better on average than the reference, but far more stable across seeds
 vote of SVM, ensemble and fine-tune (0.7537) also does not clear the corrected significance bar
 (ADR 0025); no improvement in accuracy is claimed.
 
-Subtask 2 baselines on the same splits (mean over three seeds): majority 0.454, TF-IDF + logistic
-regression 0.653, TF-IDF + linear SVM 0.659, frozen XLM-R + per-word SVM (reference) 0.746. Full table
-with ablations: `reference/results/comparison_dev_cv_seeds_42_100_2026.csv` (also shown in the
-workbench and in `notebooks/03_baselines`). The seed-42 figure is the reference number reproduced
+Subtask 2 baselines on the same splits (mean over three seeds): majority 0.454, definition retrieval
+(the Assignment 2 proposal: BM25 0.458, dense 0.459, RRF hybrid 0.468), TF-IDF + logistic regression
+0.653, TF-IDF + linear SVM 0.659, frozen XLM-R + per-word SVM (reference) 0.746. Every baseline is worse
+after Holm correction; no single ablation is (closest: global threshold only, Holm p = 0.053). Full table
+with ablations, sign-flip and Holm-corrected p-values: `reference/results/comparison_dev_cv_seeds_42_100_2026.csv`
+(also shown in the workbench and in `notebooks/03_baselines`). Subtask 1 against label-free baselines
+(`semchange subtask1`): one cluster per word scores a higher B-cubed F1 (0.756) but predicts no change;
+random clusters with the same k score 0.517 / ρ 0.10. The seed-42 figure is the reference number reproduced
 exactly (all 1,983 predictions identical to the original project); quote the three-seed mean when
 claiming performance.
 
@@ -97,7 +101,9 @@ difference; expected output is 0 disagreements and a delta of 0.0.
 | `semchange features` | download the pinned encoder, cache per-layer target/context states for each usage |
 | `semchange run CONFIG` | run one YAML-configured experiment (`task: subtask2` or `lolo`) into a self-describing `runs/` folder |
 | `semchange reproduce subtask2` | reference run + comparison with the saved original predictions |
-| `semchange compare` | baselines and ablations on identical splits and seeds |
+| `semchange compare` | baselines (incl. definition retrieval) and ablations on identical splits and seeds, with Holm-corrected tests |
+| `semchange subtask1` | Subtask 1 clustering plus label-free baselines (one cluster, singletons, random same-k) |
+| `semchange analyze` | error analysis with pre-defined attributes, primary categories and seed stability |
 | `semchange ui` | serve the workbench (reads bundled reference results; live studio loads the encoder) |
 | `semchange colab run CONFIG` | run a config on a Colab GPU, copy the run folder back to `runs/` |
 | `semchange colab reproduce` | the reference reproduction on a Colab GPU |
@@ -163,7 +169,7 @@ Check the shared-task terms before redistributing the data outside this project.
 ## Tests
 
 ```bash
-uv run pytest                                       # fast tier (65 tests)
+uv run pytest                                       # fast tier (89 tests)
 uv run pytest -m "slow and network"                 # reproduction parity (downloads the encoder once)
 uv run pytest --nbmake notebooks/*.ipynb            # execute all notebooks
 uv run ruff check . && uv run ruff format --check . && uv run mypy

@@ -114,11 +114,16 @@ def compare(
     ),
     seeds: Annotated[str, typer.Option(help="Comma-separated seeds.")] = "42,100,2026",
     jobs: Annotated[int, typer.Option(help="Parallel workers (-1 = all cores).")] = -1,
+    retrieval: Annotated[
+        bool, typer.Option(help="Include the definition-retrieval baselines (BM25/dense/RRF).")
+    ] = True,
     runs_root: Annotated[Path | None, typer.Option()] = None,
 ) -> None:
     """Run all comparison systems and ablations on identical splits and seeds."""
+    import numpy as np
+
     from semchange.config import load_config
-    from semchange.data.load import load_training
+    from semchange.data.load import load_definitions, load_training
     from semchange.features.encoder import load_encoder
     from semchange.features.extract import extract_layer_means
     from semchange.models.frozen_svm import SVMParams
@@ -128,15 +133,29 @@ def compare(
 
     cfg = load_config(config)
     seed_tuple = tuple(int(s) for s in seeds.split(","))
-    frame = load_training(resolve_data_dir(cfg.data_dir))
+    data = resolve_data_dir(cfg.data_dir)
+    frame = load_training(data)
+    encoder = load_encoder(cfg.device)
     layer_means = extract_layer_means(
         frame,
-        load_encoder(cfg.device),
+        encoder,
         radius=cfg.pooling.radius,
         max_length=cfg.pooling.max_length,
         batch_size=cfg.batch_size,
     )
-    variants = cmp.default_variants(SVMParams(**cfg.svm.model_dump()))
+    inputs = None
+    if retrieval:
+        from semchange.features.definitions import definition_features
+        from semchange.features.pooling import PoolingSpec, build_features
+
+        definitions = load_definitions(data)
+        vectors = definition_features(definitions, encoder)
+        usage = build_features(layer_means, PoolingSpec())
+        cosine = (usage * np.stack([vectors[w] for w in frame["word"]])).sum(axis=1)
+        inputs = cmp.RetrievalInputs(
+            dict(zip(definitions.word, definitions.definition, strict=True)), cosine
+        )
+    variants = cmp.default_variants(SVMParams(**cfg.svm.model_dump()), frame, inputs)
     results = cmp.run_comparison(frame, layer_means, variants, seed_tuple, jobs)
     table = cmp.summarize(frame, variants, results, seed_tuple)
     folder = new_run("compare", cfg, runs_root)
@@ -145,6 +164,131 @@ def compare(
     for (name, seed), r in results.items():
         preds[f"{name}@{seed}"] = r.prediction
     preds.to_csv(folder / "predictions.csv", index=False)
+    per_word = frame[["word"]].drop_duplicates().set_index("word")
+    for name in sorted({n for n, _ in results}):
+        per_word[name] = cmp.seed_mean_per_word(frame, results, name, seed_tuple)
+    per_word.to_csv(folder / "per_word_f1.csv")
+    typer.echo(f"{folder}\n{table.round(4).to_string(index=False)}")
+
+
+@app.command()
+def analyze(
+    config: Annotated[Path, typer.Option(help="Reference config.")] = Path(
+        "configs/frozen_svm.yaml"
+    ),
+    seeds: Annotated[
+        str, typer.Option(help="Seeds; the first is analysed in depth.")
+    ] = "42,100,2026",
+    runs_root: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    """Error analysis of the reference system with pre-defined attributes (cached features)."""
+    import numpy as np
+
+    from semchange.config import load_config
+    from semchange.data.load import load_definitions, load_sense_labels, load_training
+    from semchange.eval.protocols import nested_cv
+    from semchange.features.extract import load_cached_layer_means
+    from semchange.features.pooling import build_features
+    from semchange.models.frozen_svm import SVMParams, WordSVM
+    from semchange.paths import resolve_data_dir
+    from semchange.pipelines import analyze as an
+    from semchange.pipelines.subtask2 import pooling_spec
+    from semchange.runs import new_run
+
+    cfg = load_config(config)
+    seed_list = [int(s) for s in seeds.split(",")]
+    data = resolve_data_dir(cfg.data_dir)
+    frame = load_training(data)
+    senses = frame[["word", "sentence_id"]].merge(
+        load_sense_labels(data), on=["word", "sentence_id"], validate="one_to_one"
+    )["senses"]
+    layer_means = load_cached_layer_means(
+        frame, radius=cfg.pooling.radius, max_length=cfg.pooling.max_length
+    )
+    features = build_features(layer_means, pooling_spec(cfg))
+    svm = SVMParams(**cfg.svm.model_dump())
+    runs = {s: nested_cv(frame, features, lambda: WordSVM(svm), seed=s) for s in seed_list}
+    main = runs[seed_list[0]]
+    threshold = an.row_thresholds(main, frame["word"])
+    if not ((main.score >= threshold).astype(int) == main.prediction).all():
+        raise AssertionError("Row thresholds do not reproduce the predictions")
+    table = an.error_table(frame, main.prediction, main.score, load_definitions(data), threshold)
+    table = an.add_attributes(table, frame, senses.tolist())
+    wrong = sum((r.prediction != frame["label"].to_numpy()).astype(int) for r in runs.values())
+    folder = new_run("analyze", cfg, runs_root)
+    tag = f"seed{seed_list[0]}"
+    an.attribute_effects(table).to_csv(folder / f"error_attributes_{tag}.csv", index=False)
+    an.primary_categories(table).to_csv(folder / f"error_primary_{tag}.csv")
+    an.false_positive_senses(table).to_csv(folder / f"error_fp_senses_{tag}.csv", index=False)
+    an.error_rate_by_margin(table).astype({"margin": str}).to_csv(
+        folder / f"error_by_margin_{tag}.csv", index=False
+    )
+    an.errors_by_word(table).to_csv(folder / f"error_by_word_{tag}.csv")
+    an.error_rate_by(table, "period_label").to_csv(
+        folder / f"error_by_period_{tag}.csv", index=False
+    )
+    import pandas as pd
+
+    examples = pd.concat(
+        [
+            an.margin_examples(table, c, 3).assign(category=c)
+            for c in ("false_positive", "false_negative")
+        ]
+    )
+    examples.to_csv(folder / f"error_examples_{tag}.csv")
+    stability = np.bincount(wrong, minlength=len(seed_list) + 1)
+    (folder / "seed_stability.json").write_text(
+        json.dumps(
+            {f"wrong_in_{k}_of_{len(seed_list)}_seeds": int(v) for k, v in enumerate(stability)},
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    cols = [
+        "attribute",
+        "usages",
+        "error_rate",
+        "error_rate_rest",
+        "risk_ratio",
+        "holm_p",
+        "within_word_gap",
+    ]
+    typer.echo(f"{folder}\n{an.attribute_effects(table)[cols].round(3).to_string(index=False)}")
+    typer.echo(an.primary_categories(table).round(3).to_string())
+
+
+@app.command()
+def subtask1(
+    config: Annotated[Path, typer.Option(help="Reference config.")] = Path(
+        "configs/frozen_svm.yaml"
+    ),
+    n_random: Annotated[int, typer.Option(help="Seeds for the random-partition baseline.")] = 20,
+    runs_root: Annotated[Path | None, typer.Option()] = None,
+) -> None:
+    """Subtask 1a/1b: silhouette clustering plus label-free trivial baselines (cached features)."""
+    from semchange.config import load_config
+    from semchange.features.extract import load_cached_layer_means
+    from semchange.features.pooling import build_features
+    from semchange.models.clustering import discover_senses
+    from semchange.paths import resolve_data_dir
+    from semchange.pipelines import subtask1 as st1
+    from semchange.pipelines.subtask2 import pooling_spec
+    from semchange.runs import new_run
+
+    cfg = load_config(config)
+    data = str(resolve_data_dir(cfg.data_dir))
+    usages, gold = st1.load_gold(data)
+    layer_means = load_cached_layer_means(
+        usages, radius=cfg.pooling.radius, max_length=cfg.pooling.max_length
+    )
+    clusters, _ = discover_senses(usages, build_features(layer_means, pooling_spec(cfg)))
+    table = st1.baselines(gold, clusters, n_random)
+    folder = new_run("subtask1", cfg, runs_root)
+    table.to_csv(folder / "subtask1_baselines.csv", index=False)
+    gold[["word", "sentence_id", "period_label"]].assign(cluster=clusters).to_csv(
+        folder / "clusters.csv", index=False
+    )
     typer.echo(f"{folder}\n{table.round(4).to_string(index=False)}")
 
 

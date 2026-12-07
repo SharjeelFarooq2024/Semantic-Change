@@ -1,0 +1,21 @@
+We studied SemEval-2027 Task~3 on the Swedish development data, keeping seen and unseen words apart. On
+seen words, frozen XLM-R target features with per-word SVMs and training-only calibration reach an official
+F1 of $0.7457\pm0.0153$ (0.7633 on the reference seed). That beats trivial, classical and retrieval baselines
+on identical splits, with calibration as the clearest contributor (RQ1). Four further methods plateau
+near 0.75, and the remaining errors are neighbouring-sense confusions, mixed-sense annotations and minority
+labels, not OCR noise. Unsupervised clusters of the same features carry real change signal well above
+chance, but lose to one cluster per word on B-cubed (RQ2). For unseen words, which the hidden test is made
+of, no word-agnostic system clearly beats the prior, and English-to-Swedish transfer is weak (AUC 0.574;
+RQ3). The main lesson: our score measures how well we model words we have labels for, and closing the
+gap to unseen words needs data with many definitions per word, not a stronger per-word classifier.
+
+\paragraph{Future work, in order of expected value.}
+\begin{enumerate}
+\item Obtain the official multilingual training data through the task platform and train a
+  definition-conditioned matcher on many words and definitions, evaluated leave-one-word-out.
+\item Finish the English cross-encoder recipe (remaining pre-registered repair attempts) on a larger GPU budget.
+\item Address the dominant seen-word error with contrastive training against each word's confusable
+  neighbouring sense (Subtask~1 senses as hard negatives) and soft labels for mixed-sense usages.
+\item Run leave-one-period-out to measure robustness to unseen periods.
+\item Freeze one configuration and score it once on the official test set.
+\end{enumerate}

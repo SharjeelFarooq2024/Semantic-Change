@@ -1,0 +1,62 @@
+\paragraph{Splits (seen words).}
+All Subtask~2 systems use nested grouped cross-validation over the 1{,}983 usages: five outer folds
+stratified by word$\times$label, with three inner folds per outer training split for threshold
+calibration (inner seed $=$ seed $+\,10\times$ outer fold). Usages whose lower-cased token sets have
+Jaccard $\geq0.8$ form groups (1{,}972 groups), and groups never straddle train and test; every split is
+checked for this. Every usage is predicted exactly once out-of-fold per seed. Seeds are 42, 100 and 2026;
+the sweeps and ensembles are re-checked on the unseen seeds 7, 13 and 99. Because folds are stratified by
+word, every test word also appears in training, so this setting measures \emph{seen} words only.
+
+The fold algorithm is kept inside the package (a copy of scikit-learn~1.7.2's
+\texttt{StratifiedGroupKFold}). Newer scikit-learn versions changed its shuffling, which would silently
+change every fold and every calibrated threshold.
+
+\paragraph{Unseen words.}
+Leave-one-lemma-out (LOLO): each word is predicted by a model trained on the other nine. A held-out
+word has no labels for a local threshold, so one global threshold is fitted on leave-one-word-out
+scores of the training words (or 0.5 is used).
+
+\paragraph{Statistics.}
+Every system is reported as the mean $\pm$ SD of the official F1 over three seeds. A comparison with
+the reference uses the seed-averaged per-word F1 differences (ten values):
+\begin{itemize}
+\item a 95\% paired bootstrap interval (10{,}000 resamples of words);
+\item an exact two-sided sign-flip test over all $2^{10}$ sign patterns, whose smallest attainable $p$ is
+  $2/1024\approx0.002$;
+\item Holm correction within each family (baselines; ablations; each sweep; each pre-registered phase)
+  \citep{holm1979simple,dror2018hitchhiker}.
+\end{itemize}
+These intervals are conditional on the fitted predictions and do not include retraining variance. F1
+values are given to four decimals and AUC to three.
+
+\paragraph{Pre-registration.}
+For the ensembles, the fusion and the English transfer, the candidate systems, seeds, metric and
+adoption bar were committed to the repository (decision records 0024--0027) before any result was seen.
+A system is adopted only if its gain survives Holm correction. One English run that produced constant
+outputs was declared invalid under the pre-registered sanity bar and is reported as such.
+
+\paragraph{Software, hardware and cost.}
+Python~3.11, PyTorch~2.15 (CPU build locally), Transformers~5.25, scikit-learn~1.9 \citep{pedregosa2011sklearn},
+managed with \texttt{uv} and a lock file. Hardware: a laptop CPU (12 logical cores, 7.2\,GB RAM) and
+a free-tier Google Colab T4 GPU for fine-tuning and English transfer. Feature extraction for all usages
+takes 79\,s on the CPU and 8\,s on the T4. One nested-CV run on cached features takes about 18\,s, and the
+full comparison (all systems $\times$ 3 seeds) about a minute. Fine-tuning jobs took tens of minutes each on the
+T4 (not timed precisely). CPU runs are bit-identical; GPU runs of new code may flip a few borderline
+predictions.
+
+\paragraph{Evaluation scope.}
+Every number is a development cross-validation estimate on the ten Swedish words, and the architecture
+was selected on the same data. No hidden-test or official 2027 result exists for this work.
+
+\paragraph{Deviations from the Assignment~2 protocol.}
+\begin{enumerate}
+\item \textbf{Proposed method.} Definition retrieval was replaced by supervised per-word heads after it
+  scored below the per-word majority rule (\cref{sec:results}). It is kept as a comparison system.
+\item \textbf{Dense encoder.} Multilingual E5 is replaced by the pinned XLM-R in the dense retrieval
+  baseline, so all systems share one encoder.
+\item \textbf{Splits.} Random stratified 80/20 splits were replaced by grouped nested cross-validation.
+\item \textbf{Metric.} Assignment~1 computed positive-class F1. All numbers here use the official
+  two-class macro definition (\cref{eq:official}).
+\item \textbf{Ablations.} The retrieval ablations planned in Assignment~2 (scope, RRF $k$, rank cut-off)
+  do not apply to the final classifier. Nine new matched ablations replace them.
+\end{enumerate}

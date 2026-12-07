@@ -1,0 +1,88 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[round]{natbib}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\word}[1]{\textit{#1}}
+\newcommand{\gloss}[1]{`#1'}
+
+\title{\textbf{Per-Word Heads on Frozen Multilingual Encoders for Diachronic Sense Tasks:\\
+What Works on Seen Words, and What Transfers to Unseen Ones?}\\[4pt]
+\large SemEval-2027 Task~3 (Swedish) --- Final Project Paper (Assignment~3)}
+
+\author{
+  Mohammad Asef\\ \small CMS ID: 534545
+  \and
+  Taimoor Ashraf\\ \small CMS ID: 521616
+  \and
+  Affan Ahmad\\ \small CMS ID: 502151
+  \and
+  Muhammad Sharjeel Farooq\\ \small CMS ID: 520464
+}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+\input{sections/00_abstract}
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+\input{sections/01_introduction}
+
+\section{Related Work}\label{sec:related}
+\input{sections/02_related_work}
+
+\section{Task and Dataset}\label{sec:task}
+\input{sections/03_task_dataset}
+
+\section{Proposed Method}\label{sec:method}
+\input{sections/04_method}
+
+\section{Experimental Setup}\label{sec:setup}
+\input{sections/05_setup}
+
+\section{Results}\label{sec:results}
+\input{sections/06_results}
+
+\section{Ablation and Error Analysis}\label{sec:analysis}
+\input{sections/07_ablation_error}
+
+\section{Comparison with Relevant Work}\label{sec:comparison}
+\input{sections/08_comparison}
+
+\section{Discussion and Limitations}\label{sec:discussion}
+\input{sections/09_discussion}
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+\input{sections/10_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Reproducibility}\label{app:repro}
+\input{sections/appendix_reproducibility}
+
+\end{document}

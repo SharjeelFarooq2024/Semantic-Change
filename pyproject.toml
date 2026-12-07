@@ -76,6 +76,8 @@ ignore = ["E501"]
 [tool.ruff.lint.per-file-ignores]
 # notebooks: prose uses typographic characters, cells end in display expressions, imports may sit mid-notebook
 "notebooks/*" = ["RUF001", "RUF002", "RUF003", "B018", "E402", "D100", "D103"]
+# figure labels use typographic dashes and the minus sign on purpose
+"scripts/make_report_assets.py" = ["RUF001"]
 
 [tool.mypy]
 python_version = "3.11"

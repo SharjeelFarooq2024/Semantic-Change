@@ -135,7 +135,7 @@ quota); it is not proven impossible.
 - An optional Colab GPU runner (feature extraction 8 s on a T4 vs 80 s on CPU), hardened after real failures:
   readiness wait, transfer retries with fallback, no silence limit, and redaction of URLs and tokens. It
   stores and reads no credentials.
-- 72 fast tests plus slow parity tests, ruff and mypy clean, and 27 decision records.
+- 89 fast tests plus slow parity tests, ruff and mypy clean, and 28 decision records.
 
 ## 7. Limitations
 

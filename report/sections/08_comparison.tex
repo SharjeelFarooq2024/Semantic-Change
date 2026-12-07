@@ -1,0 +1,54 @@
+We label every comparison as \textbf{direct} (same data, splits, seeds and scorer), \textbf{approximate} (same
+data and scorer, different protocol) or \textbf{non-comparable} (different data, task or metric);
+\cref{tab:comparability} lists them.
+
+\begin{table}[ht]
+\centering\small
+\caption{Comparison levels. Subtask~2 official F1 unless stated.}
+\label{tab:comparability}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrp{6.2cm}@{}}
+\toprule
+Level & System / work & Score & Why this level \\
+\midrule
+Direct & Reference (frozen XLM-R + per-word SVM) & 0.7457 & three seeds; 0.7633 on seed 42 \\
+Direct & TF-IDF + linear SVM / LR (classical) & 0.6589 / 0.6525 & same splits, seeds, calibration \\
+Direct & RRF / dense / BM25 definition retrieval (Asg.~2) & 0.468 / 0.459 / 0.458 & same splits; XLM-R replaces E5 \\
+Direct & Per-word majority (trivial) & 0.4543 & same splits \\
+Direct & Ensemble / fine-tune / vote (attempts) & 0.757 / 0.754 / 0.754 & same protocol; none adopted \\
+\midrule
+Approx. & Original project's reference, its own report & 0.7460 $\pm$ 0.0149 & same system, earlier code \\
+Approx. & Assignment~2 retrieval with E5, earlier splits & 0.40--0.47 & different splits and dense encoder \\
+\midrule
+Non-comp. & SemEval-2027 Task~3 leaderboard \citep{semeval2027task3} & -- & hidden test not available to us \\
+Non-comp. & SemEval-2020 Task~1, Swedish \citep{schlechtweg-etal-2020-semeval} & -- & word-level change; accuracy/Spearman; other corpora \\
+Non-comp. & XL-LEXEME \citep{cassotti-etal-2023-xl} & -- & different tasks and data; not run here \\
+Non-comp. & mE5 on MIRACL \citep{wang2024multilingual}; RRF on TREC \citep{cormack2009reciprocal} & -- & other tasks entirely \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Against our own systems.} The direct rows answer RQ1 (\cref{sec:main}). Re-scored on identical
+folds, the Assignment~2 retrieval systems score 0.458--0.468, consistent with the 0.40--0.47 they reached on
+the earlier splits. This confirms that the change of method was justified by evidence rather than by a
+change of protocol. With one short definition per word and no labels, a lexical or frozen dense match
+between definition and usage carries almost no signal. The EDA predicted this: content-word overlap with
+the definition is tiny for both labels.
+
+\paragraph{Against published work.} No published result is numerically comparable. The 2027 test data
+and official results were not available to us, every number here is a Swedish development
+cross-validation estimate, and earlier LSC benchmarks score word-level change on other corpora. We use
+published work only to motivate design choices (target-token representations, WiC-style framing,
+definition-conditioned matching for unseen words).
+
+\paragraph{Trade-offs.}
+\begin{itemize}
+\item \textbf{Accuracy.} The reference leads every baseline. Four quite different methods plateau near 0.75.
+\item \textbf{Stability.} The fine-tuned model has a seed SD of 0.0016 against 0.0153, at a similar mean.
+\item \textbf{Efficiency.} The reference needs no GPU: 79\,s of CPU feature extraction and seconds of
+  training. TF-IDF and retrieval are cheaper still. Fine-tuning needs a GPU and tens of minutes per job.
+\item \textbf{Interpretability.} TF-IDF weights and BM25 scores can be read directly; SVM decisions
+  cannot. The score margin is, however, a good confidence signal (\cref{fig:margin}).
+\item \textbf{Coverage.} Retrieval and the word-agnostic matchers can score any word. Per-word heads,
+  including TF-IDF, need labelled usages of every word, which rules them out for the hidden test words.
+\end{itemize}

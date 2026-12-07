@@ -1,0 +1,48 @@
+\paragraph{Main findings: measured (M) vs.\ explained (H).}
+\begin{enumerate}
+\item \textbf{Strongest finding.} (M) On seen words, frozen XLM-R target features with per-word heads beat
+  every directly comparable baseline. The closest, TF-IDF, trails by 8.7 points (Holm $p=0.020$), and the
+  Assignment~2 retrieval systems trail by about 28 points. (H) Contextual target representations encode
+  most of the sense distinction, and a few hundred labelled usages per word are enough to read it off.
+\item \textbf{What mattered.} (M) Calibration is the component with the clearest effect: removing it costs
+  3.2 points, with an interval that excludes zero. No ablation, however, survives Holm correction over nine
+  comparisons. Upper layers carry most of the signal. (H) The official metric weights each word's minority
+  class equally, and base rates of 6--95\% need word-specific cut-offs.
+\item \textbf{A plateau.} (M) Sweeps, three ensembles, a fine-tuned model and a fusion all land within
+  about one point of 0.75, and none is adopted. (H) With ten words and $\sim$200 usages each, remaining errors
+  are dominated by neighbouring-sense confusions and mixed annotations (\cref{sec:errors}) that more capacity
+  does not resolve.
+\item \textbf{Unseen words are not solved.} (M) Leave-one-word-out systems stay near the prior, and the
+  English-trained matcher reaches a within-word AUC of 0.574, below its pre-registered bar. (H) With one
+  definition per word, word identity predicts the label: a model trained on nine definitions learns
+  word base rates, not the matching relation. The cross-encoder's near-constant within-word scores show
+  exactly that.
+\end{enumerate}
+
+\paragraph{Unexpected and negative results.}
+(i) The method we proposed in Assignment~2 is barely better than the majority rule.
+(ii) OCR noise, expected from the EDA to be a major error source, has no association with errors.
+(iii) For Subtask~1a, one cluster per word beats our clustering, so B-cubed alone does not measure useful
+sense induction.
+(iv) Threshold shrinkage, a planned stabiliser, adds nothing.
+(v) One English transfer run was invalid (constant outputs) and is reported as such.
+
+\subsection{Limitations and threats to validity}\label{sec:limitations}
+\begin{itemize}
+\item \textbf{Selection on the evaluation data (internal validity).} The architecture was chosen on the same
+  1{,}983 usages it is evaluated on. Nested calibration and grouped folds prevent leakage \emph{within} a run,
+  but not model-selection optimism. Only a hidden test can remove it.
+\item \textbf{Seen words only (external validity).} The 0.7457 holds for new usages of the ten training words.
+  Per-word heads cannot score the hidden test words, and our word-agnostic attempts do not yet work.
+\item \textbf{Ten words (statistical conclusion validity).} Word-level tests have a minimum $p$ of 0.002 and
+  little power. Differences under about two points are not reliable, and the intervals condition on the
+  fitted predictions, so they omit retraining variance.
+\item \textbf{One language, one era gap.} Only Swedish was available. The official multilingual training
+  data on Codabench needed an account we did not have.
+\item \textbf{Data and supervision.} The English data are synthetic. The licence of their definitions and the
+  shared-task data terms were not verified. The cross-encoder was run with one seed, and its repair attempts
+  were stopped to save free-tier GPU quota, so that line of work is unresolved, not refuted.
+\item \textbf{Error-analysis proxies.} OCR and spelling attributes are automatic heuristics, and the
+  example explanations are ours, not expert annotations.
+\item \textbf{Compute.} A laptop CPU and a free-tier T4 limited the size of the fine-tuning experiments.
+\end{itemize}

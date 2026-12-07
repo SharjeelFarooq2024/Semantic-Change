@@ -163,7 +163,8 @@ async function loadStudio() {
     try {
       const r = await api("/api/predict", { word: sel.value, text: $("#s-text").value, start: span[0], end: span[1] });
       out.innerHTML = `<div class="k muted">Prediction for “${esc(r.target)}”</div><div class="v">${esc(r.meaning)}</div>
-        <div class="muted">score ${num(r.score)} · threshold ${num(r.threshold)} · label ${r.label}</div>`;
+        <div class="muted">score ${num(r.score)} · threshold ${num(r.threshold)} · label ${r.label}</div>
+        ${r.training_match ? `<div class="tag bad">In-sample: this text matches training usage ${esc(r.training_match.sentence_id)} (similarity ${num(r.training_match.similarity, 2)}, gold label ${r.training_match.gold_label}). The live model was trained on it, so this is not a test of accuracy; see the Corpus tab for its out-of-fold prediction.</div>` : ""}`;
     } catch (e) { out.textContent = "Error: " + e.message; }
     $("#s-run").disabled = false;
   });

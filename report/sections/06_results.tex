@@ -1,0 +1,152 @@
+This section reports measurements; \cref{sec:discussion} interprets them. All Subtask~2 numbers are
+seen-word development cross-validation estimates.
+
+\subsection{Reproduction}\label{sec:repro}
+The package reproduces the original reference system exactly. On the CPU all 1{,}983 seed-42 predictions
+match the original project, giving official F1 $0.7632764947919356$. The same holds on a Colab T4 GPU and from
+a clean install of the built wheel outside the repository. For Subtask~1, cluster assignments are
+identical and the scores are 0.6694 (1a) and 0.4229 (1b). Over seeds 42/100/2026 the reference scores
+$0.7457\pm0.0153$ (the original report gave $0.7460\pm0.0149$). Re-running the full comparison on a second
+laptop gave identical numbers for every system except one ablation (no class weights: 0.7384 vs.\ 0.7381),
+a numerical difference in the unweighted SVM solver.
+
+\subsection{Seen words: main comparison (RQ1)}\label{sec:main}
+
+\begin{table}[ht]
+\centering\small
+\caption{Subtask~2, seen words: all systems on identical grouped splits, seeds 42/100/2026. $\Delta$: mean
+per-word difference to the reference with 95\% paired bootstrap interval; Holm: exact sign-flip test over
+the ten words, corrected within the baseline family.}
+\label{tab:systems}
+\resizebox{\linewidth}{!}{\input{tables/systems}}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{fig_systems.pdf}
+\caption{Official F1 (mean $\pm$ SD over three seeds). Grey: trivial; green: definition retrieval
+(Assignment~2 proposal); orange: classical; blue: reference.}
+\label{fig:systems}
+\end{figure}
+
+\Cref{tab:systems,fig:systems} give the main result. The reference reaches $0.7457\pm0.0153$, ahead of the
+best classical system (TF-IDF + linear SVM, $0.6589$) by $8.7$ points $[3.4, 13.8]$. Every baseline is
+worse after Holm correction ($p\leq0.020$), and the TF-IDF systems beat the reference on at most two of
+the ten words. The three definition-retrieval systems proposed in Assignment~2 score $0.458$--$0.468$,
+barely above the per-word majority rule ($0.454$) and about 28 points below the reference; they lose on
+every word.
+
+\paragraph{Evaluation measures disagree on the baselines.} The majority rule has 0.817 accuracy and 0.783
+pooled F1 but the lowest official F1. The retrieval systems are the reverse: their pooled F1 (0.53--0.60)
+is far below the majority rule's, while their official F1 is slightly higher. The reference ranks first on
+all three measures, so its lead does not depend on the measure. Rankings among the baselines, however, do.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{fig_per_word.pdf}
+\caption{Per-word official F1 (mean of three seeds) of the reference, the best classical system, RRF
+retrieval and the majority rule.}
+\label{fig:perword}
+\end{figure}
+
+\paragraph{Per word.} \Cref{fig:perword} shows that the reference is best on eight of ten words. TF-IDF +
+linear SVM is ahead on \word{herre} (0.611 vs.\ 0.546) and level on \word{skär} (0.673 vs.\ 0.672). The
+reference's largest leads are on the strongly imbalanced words \word{fröken} (0.761 vs.\ 0.589),
+\word{exportera} (0.686 vs.\ 0.485) and \word{fru} (0.656 vs.\ 0.483), where TF-IDF stays near the majority
+level. Retrieval clearly exceeds the majority rule only on \word{dumpa} (RRF 0.556 vs.\ 0.408), and on
+\word{fru} all three retrieval systems fall below it.
+
+\subsection{Attempts to improve the reference (RQ1)}\label{sec:attempts}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_layers.pdf}
+\caption{Single-layer target features (mean $\pm$ SD over three seeds) against the reference recipe.}
+\label{fig:layers}
+\end{figure}
+
+\paragraph{Sweeps.} Single layers rise from 0.615 (layer~1) to 0.757 (layer~11; \cref{fig:layers}). The
+two best groups, layers 11--12 ($+1.30$ points, interval $[-0.38, +3.10]$) and layers 6--9 with 12
+($+1.32$, $[+0.04, +2.79]$), were re-checked on the unseen seeds 7/13/99 ($+1.20$ and $+1.40$), but with 21
+variants compared neither survives correction. The SVM sweep (C, degree, RBF kernel) finds no setting
+above the reference (best 0.7448); the reference sits on a plateau.
+
+\begin{table}[ht]
+\centering\small
+\caption{Pre-registered improvement attempts against the reference. Ensembles: pooled over six seeds,
+Holm over three tests. Fine-tune and vote: seeds 42/100/2026, Holm over the five comparisons of that phase.}
+\label{tab:attempts}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+System & Mean F1 & $\Delta$ [95\% CI] & Sign-flip $p$ & Holm $p$ & Words improved \\
+\midrule
+Reference (six seeds) & 0.7450 & -- & -- & -- & -- \\
+Ensemble: ref + layers 11--12 & 0.7499 & $+0.0050$ [$-0.0023$, $+0.0129$] & 0.268 & 0.268 & -- \\
+Ensemble: + layers 6--9,12 & 0.7575 & $+0.0125$ [$+0.0029$, $+0.0251$] & 0.027 & 0.076 & 8/10 \\
+Ensemble: + layer 11 (four views) & 0.7559 & $+0.0109$ [$+0.0033$, $+0.0192$] & 0.025 & 0.076 & -- \\
+\midrule
+Multi-task fine-tuned XLM-R & 0.7541 & $+0.0084$ [$-0.0338$, $+0.0562$] & 0.736 & 1.000 & 6/10 \\
+Majority vote (SVM, ensemble, fine-tune) & 0.7537 & $+0.0080$ [$-0.0002$, $+0.0159$] & 0.098 & 0.391 & 7/10 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Ensembles, fine-tuning and fusion.} \Cref{tab:attempts}: the best ensemble gains 1.25 points with
+the same sign on both seed sets, and 8 of 10 words improve. It misses the pre-registered bar (Holm
+$p=0.076$), so it is not adopted. The fine-tuned model scores $0.7550/0.7550/0.7523$, a mean of $0.7541$ with
+an SD of only $0.0016$, ten times more stable than the reference. Per word, it is much better on \word{exportera}
+(0.882 vs.\ 0.670 on seed~42) and much worse on the rare-sense words \word{fröken} (0.541 vs.\ 0.841) and
+\word{fru}. The majority vote does not clear the bar either. Four different methods land within about one
+point of 0.75.
+
+\subsection{Subtask~1 (RQ2)}\label{sec:st1}
+
+\begin{table}[ht]
+\centering\small
+\caption{Subtask~1 against label-free trivial baselines (no gold information in any row).}
+\label{tab:subtask1}
+\input{tables/subtask1}
+\end{table}
+
+The clustering scores 0.6694 B-cubed F1 and $\rho=0.4229$ (\cref{tab:subtask1}). One cluster per word scores a
+\emph{higher} B-cubed F1 (0.7563), because sense distributions are skewed and one-cluster recall is near
+1. By construction, however, it predicts no change ($\rho=0$). Random partitions with the clustering's
+own $k$ reach $0.5171\pm0.0020$ and $\rho=0.0985\pm0.1133$. The clusters are thus clearly better than chance at
+their granularity, on both 1a ($+15$ points) and 1b (2.9 SD above the random mean), but not better than the
+degenerate one-cluster solution on 1a.
+
+\subsection{Unseen words (RQ3)}\label{sec:unseen}
+
+\begin{table}[ht]
+\centering\small
+\caption{Unseen words: leave-one-lemma-out on the Swedish words (official F1), and zero-shot transfer from
+English synthetic data (within-word AUC, three seeds).}
+\label{tab:unseen}
+\begin{tabular}{@{}lll@{}}
+\toprule
+System & Protocol & Result \\
+\midrule
+Global prior & LOLO & F1 0.3613 \\
+Frozen pair features + shared LR & LOLO & F1 0.398--0.447 (exploratory grid) \\
+Fine-tuned XLM-R cross-encoder (seed 42) & LOLO & F1 0.3295; within-word AUC 0.357--0.580 \\
+English-trained frozen-pair matcher & EN$\to$SV zero-shot & AUC $0.574$ [0.508, 0.644]; F1 0.394 \\
+\midrule
+Per-word SVM (reference) & seen words only & F1 0.7457 (cannot score unseen words) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+No word-agnostic system clearly beats the prior (\cref{tab:unseen}). The cross-encoder's scores are nearly
+constant within a word (e.g.\ \word{kvinna} mean 0.954, SD 0.01): it learned each word's base rate, not
+the definition. The English-trained matcher passes its English sanity check (validation AUC 0.722, bar
+0.65). On Swedish its mean within-word AUC is $0.574$ [0.508, 0.644], below the pre-registered bar of 0.60,
+and its official F1 is $0.394$. Per word (\cref{fig:transfer}) it transfers on \word{herre} (0.77) and
+\word{suga} (0.75) but is at or below chance on four words. An earlier English run produced constant outputs
+(validation AUC 0.494); it was declared invalid under the pre-registered rules.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\linewidth]{fig_transfer.pdf}
+\caption{English-to-Swedish transfer: within-word AUC per Swedish word (mean of three seeds).}
+\label{fig:transfer}
+\end{figure}

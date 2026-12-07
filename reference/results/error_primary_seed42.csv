@@ -1,0 +1,5 @@
+primary_category,false_positive,false_negative,total,share
+mixed-sense usage (annotation ambiguity),0,45,45,0.20179372197309417
+OCR-noisy text,9,2,11,0.04932735426008968
+minority-label miss,22,32,54,0.242152466367713
+neighbouring-sense confusion / other,110,3,113,0.5067264573991032

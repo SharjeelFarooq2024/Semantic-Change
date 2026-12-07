@@ -1,0 +1,46 @@
+Words change meaning. Swedish \word{fru} was once mainly a title for a married woman of standing and is
+now simply \gloss{wife}; \word{förort} \gloss{suburb} has acquired the connotation of an immigrant-dense
+housing estate. Lexical semantic change (LSC) research has moved from measuring \emph{how much} a word
+changed between two periods \citep{schlechtweg-etal-2020-semeval} to following \emph{which senses} a word
+has and when they occur \citep{tahmasebi2021survey,periti-tahmasebi-2024-systematic}. SemEval-2027
+Task~3 \citep{semeval2027task3} follows this trend across ten time periods. It asks systems to induce
+senses and their change (Subtask~1), and to decide whether a dated usage expresses a given dictionary
+definition (Subtask~2, \emph{hypothesis-driven detection}).
+
+Our project went through three stages. A definition-retrieval system proposed in Assignment~2
+treated the definition as a query and ranked the usages of the word. It turned out to be weaker than
+a per-word majority rule on the official metric. We then moved to a supervised design: frozen
+XLM-R \citep{conneau-etal-2020-xlmr} representations of the target token, with one classifier per word.
+Finally, we re-implemented the whole project as a single installable package. It reproduces the
+original results exactly and evaluates every system under one leakage-safe protocol with paired
+uncertainty estimates.
+
+The design has a built-in limitation that shapes this paper: a per-word head can only score words it
+was trained on, while the hidden test set contains other words and languages. We therefore separate two
+settings throughout. \emph{Seen words}: new usages of the ten development words. \emph{Unseen words}:
+words with no labelled usage, evaluated by leaving one word out. We ask:
+
+\begin{description}[leftmargin=1.2cm,labelwidth=1cm]
+\item[RQ1] On seen words, how well do frozen multilingual features with per-word heads solve
+  Subtask~2? Which design choices matter, where does the system fail, and how does it compare with
+  simple, classical and retrieval systems on identical splits?
+\item[RQ2] Do unsupervised clusters of the same features recover senses (Subtask~1a) and their change
+  over time (Subtask~1b) better than label-free trivial baselines?
+\item[RQ3] Can a word-agnostic, definition-conditioned matcher reach unseen words, either trained on the
+  other Swedish words or transferred from English synthetic data?
+\end{description}
+
+\paragraph{Contributions.}
+(i) A reproducible package that reproduces the original reference system exactly, with all 1{,}983
+predictions identical, on CPU, on GPU and from a clean wheel install
+(\cref{sec:results}).
+(ii) One evaluation protocol for every system: grouped nested cross-validation, three split seeds,
+paired bootstrap intervals and exact sign-flip tests with Holm correction. It covers baselines, the
+Assignment~2 retrieval systems, nine ablations, sweeps and four pre-registered improvement attempts
+(\cref{sec:results,sec:analysis}).
+(iii) A quantified error analysis with categories fixed in advance and within-word comparisons
+(\cref{sec:errors}).
+(iv) A measured negative result for unseen words, with a diagnosis of why it fails
+(\cref{sec:unseen}).
+No improvement in accuracy over the reference system is claimed; every attempt is reported with its
+outcome.

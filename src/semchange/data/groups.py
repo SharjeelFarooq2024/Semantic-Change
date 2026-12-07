@@ -15,6 +15,17 @@ def _normalise(text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", str(text).lower())).strip()
 
 
+def token_set(text: str) -> set[str]:
+    """The normalised token set used for near-duplicate matching."""
+    return set(_normalise(text).split())
+
+
+def jaccard(a: set[str], b: set[str]) -> float:
+    """Jaccard similarity of two token sets (0 when both are empty)."""
+    union = len(a | b)
+    return len(a & b) / union if union else 0.0
+
+
 def near_duplicate_groups(texts: Sequence[str], threshold: float = 0.8) -> np.ndarray:
     """Connected components of rows whose token sets have Jaccard >= ``threshold``.
 

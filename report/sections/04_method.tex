@@ -1,0 +1,107 @@
+\Cref{fig:arch} shows the reference system. A frozen encoder produces label-free features; only
+small per-word heads and their thresholds are trained. \Cref{tab:justify} links each design decision to
+the evidence behind it.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=9mm, inner sep=3pt},
+  frozen/.style={box, fill=blue!7, draw=blue!50!black},
+  train/.style={box, fill=orange!12, draw=orange!70!black},
+  plain/.style={box, fill=gray!6},
+  arr/.style={-{Stealth[length=2mm]}, thick}]
+\node[plain] (in) {usage $s$, span $[a,b)$,\\word $w$, period};
+\node[plain, right=of in] (win) {window\\$\pm$160 chars};
+\node[frozen, right=of win] (enc) {XLM-R base\\(frozen, pinned)};
+\node[frozen, right=of enc] (pool) {target sub-word mean\\layers 9--12 $\oplus$ 5--8\\$\ell_2$ $\to\mathbb{R}^{1536}$};
+\node[train, below=9mm of pool] (svm) {word-$w$ head:\\scaler + poly SVM};
+\node[train, left=of svm] (thr) {$\hat z=[\sigma(f_w)\geq\tau_w]$\\$\tau_w$ from inner folds};
+\node[plain, left=of thr] (eval) {official\\per-word F1};
+\node[plain, below=9mm of enc, xshift=-8mm] (clu) {Subtask 1: cosine\\average linkage, $k$ by silhouette\\$\to$ JSD between periods};
+\draw[arr] (in) -- (win); \draw[arr] (win) -- (enc); \draw[arr] (enc) -- (pool);
+\draw[arr] (pool) -- (svm); \draw[arr] (svm) -- (thr); \draw[arr] (thr) -- (eval);
+\draw[arr, dashed] (pool.south west) -- (clu.north east);
+\end{tikzpicture}
+\caption{Reference system. Blue: frozen, label-free; orange: trained per word on labelled usages.
+The dashed branch is the unsupervised Subtask~1 pipeline on the same features.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Features.}
+A window of up to 160 characters on each side of the target is encoded by the pinned
+\texttt{xlm-roberta-base} \citep{conneau-etal-2020-xlmr,wolf-etal-2020-transformers}, with hashes
+verified. Let $T$ be the sub-word positions that overlap $[a,b)$ and $\mathbf h^{(\ell)}_i$ the state of
+position $i$ in layer $\ell$. The feature vector is
+\begin{equation}
+\mathbf x=\frac{[\bar{\mathbf h}^{9..12};\,\bar{\mathbf h}^{5..8}]}{\|[\bar{\mathbf h}^{9..12};\,\bar{\mathbf h}^{5..8}]\|_2},\qquad
+\bar{\mathbf h}^{L}=\frac{1}{|L|\,|T|}\sum_{\ell\in L}\sum_{i\in T}\mathbf h^{(\ell)}_i .
+\end{equation}
+All 13 per-layer states are cached per usage, so layer sweeps cost no extra encoding.
+
+\paragraph{Per-word heads and calibration.}
+For each word, a standard scaler and a polynomial SVM \citep{cortes1995support} are trained
+($k(\mathbf x,\mathbf x')=(\gamma\mathbf x^\top\mathbf x'+1)^2$, $C=1$, balanced class weights). The
+score is $p_w(\mathbf x)=\sigma(f_w(\mathbf x))$. Thresholds come only from \emph{inner} out-of-fold
+scores of the training split. A global cutoff $\tau_g$ is chosen on a 77-point grid in $[0.025,0.975]$
+to maximise \cref{eq:official}. A local cutoff $\tau^{\text{loc}}_w$ is chosen among the midpoints of
+observed scores, using only cutoffs that predict both classes. The final threshold is
+\begin{equation}
+\tau_w=\lambda\,\tau_g+(1-\lambda)\,\tau^{\text{loc}}_w,\qquad\lambda=0.5 .
+\end{equation}
+The model never reads the definition text: the definition enters only through the labels. This is
+why the heads cannot score words they were not trained on.
+
+\paragraph{Subtask~1.}
+Per word: cosine distances between the same vectors, average-linkage clustering, and $k\in[2,40]$ chosen by
+the maximum \emph{unlabelled} silhouette \citep{rousseeuw1987silhouettes}. A word whose best silhouette is
+below 0.05 becomes one cluster. Change is the JSD of cluster proportions between adjacent periods. No
+gold information is used. An earlier baseline of the original project chose $k$ from the gold sense
+counts; that leak is removed.
+
+\paragraph{Comparison systems (seen words).}
+All are scored on the same splits and seeds (\cref{sec:setup}):
+\begin{itemize}
+\item \textbf{Trivial:} the per-word majority class.
+\item \textbf{Classical:} word 1--2-gram plus character 2--5-gram TF-IDF with per-word logistic
+  regression or linear SVM, calibrated like the reference.
+\item \textbf{Retrieval (Assignment~2 proposal):} the definition is the query. BM25 ($k_1=1.5$,
+  $b=0.75$; document statistics fitted on the training usages of the word only), dense cosine between
+  frozen XLM-R definition and usage vectors, and their reciprocal rank fusion ($k=60$). Scores are
+  mapped to percentile ranks among the training usages, and the same calibration picks the cut-off,
+  which plays the role of Assignment~2's ``train-tuned K''. Assignment~2 used multilingual E5 for the
+  dense part; we use the pinned XLM-R instead so that no further model is needed.
+\item \textbf{Improvement attempts}, each declared in advance: layer and SVM sweeps; score-averaging
+  ensembles of per-word SVMs over layer views; a multi-task fine-tuned XLM-R (shared encoder, one linear
+  head per word, class-weighted BCE, 4 epochs, learning rate $2\cdot10^{-5}$/$10^{-3}$, batch 16); and a majority vote of
+  reference, ensemble and fine-tune.
+\end{itemize}
+
+\paragraph{Word-agnostic systems (unseen words).}
+These take the definition as input and use one shared head:
+\begin{itemize}
+\item a global prior;
+\item a logistic regression on frozen pair features $[\mathbf u,\mathbf d,\mathbf u\odot\mathbf d,|\mathbf u-\mathbf d|]$;
+\item a fine-tuned XLM-R cross-encoder over the usage--definition pair;
+\item the same frozen-pair logistic regression trained on English synthetic usages
+  \citep{saponara2026synthetic}. Each English usage gives one positive pair (its own sense's definition)
+  and one negative pair (another sense of the same lemma). It is applied zero-shot to Swedish.
+\end{itemize}
+
+\begin{table}[ht]
+\centering\small
+\caption{Design justification: evidence $\rightarrow$ decision $\rightarrow$ expected effect.}
+\label{tab:justify}
+\begin{tabular}{@{}p{4.6cm}p{4.6cm}p{5.6cm}@{}}
+\toprule
+Evidence & Decision & Expected effect \\
+\midrule
+Positive rate 5.7--94.6\% per word; majority F1 0.454 & Class weights + per-word calibrated thresholds & Minority class not ignored; official F1 rises \\
+Unrelated sense inventories per word & One head per word & Word-specific boundaries \\
+Target pooling silhouette 0.068 vs.\ 0.037 & Target sub-word pooling, non-linear kernel & Sense information isolated from context topic \\
+20 near-duplicate usages & Grouped folds (Jaccard $\geq0.8$) & No duplicate leakage across folds \\
+Dev data used for design; ten words & 3 seeds, paired tests, Holm, pre-registration & Optimism and chance findings controlled \\
+Hidden test has other words & Leave-one-word-out evaluation & Honest estimate for unseen words \\
+\bottomrule
+\end{tabular}
+\end{table}

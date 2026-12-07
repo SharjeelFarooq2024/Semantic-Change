@@ -1,0 +1,14 @@
+SemEval-2027 Task~3 asks systems to induce word senses across ten time periods and to decide whether a
+dated usage expresses a given definition. On the Swedish development data (1{,}983 usages, 10 words), we
+re-implement and exactly reproduce a system of frozen XLM-R target-token features, per-word polynomial
+SVMs and training-only threshold calibration. We evaluate it under one leakage-safe protocol: grouped
+nested cross-validation, three seeds, paired bootstrap intervals and Holm-corrected exact tests. On seen
+words it reaches an official F1 of $0.7457\pm0.0153$ (0.7633 on the reference seed). It beats TF-IDF
+classifiers by 8.7 points and our earlier definition-retrieval proposal by 28 points; calibration is the
+component with the clearest effect. Layer and SVM sweeps, three ensembles, a fine-tuned XLM-R and a
+fusion, all pre-registered, stay within about one point and none is adopted. A pre-defined error
+analysis traces the remaining errors to neighbouring-sense confusion, mixed-sense annotations and minority
+labels, not to OCR noise. Unsupervised clusters score 0.669 B-cubed F1 and Spearman 0.423 for change, well
+above chance but below a one-cluster baseline on B-cubed. Per-word heads cannot score unseen words, and our
+word-agnostic attempts, including an English-trained matcher (within-word AUC 0.574), do not clearly beat
+the prior.

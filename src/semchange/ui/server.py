@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import threading
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -49,6 +50,7 @@ def dispatch_get(wb: Workbench, raw_path: str) -> Response:
             "/api/health": wb.health,
             "/api/overview": wb.overview,
             "/api/ablations": wb.ablations,
+            "/api/exemplary": wb.exemplary,
             "/api/words": wb.words,
             "/api/definitions": wb.definitions,
         }
@@ -156,6 +158,14 @@ def serve(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = False)
     server = create_server(host, port)
     url = f"http://{host}:{server.server_address[1]}/"
     print(f"Workbench at {url} (Ctrl+C to stop)", flush=True)
+
+    def _prewarm() -> None:
+        try:
+            server.workbench.warm_live_model()
+        except Exception:
+            pass
+
+    threading.Thread(target=_prewarm, daemon=True).start()
     if open_browser:
         webbrowser.open(url)
     try:

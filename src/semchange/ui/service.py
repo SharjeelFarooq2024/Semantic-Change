@@ -82,9 +82,23 @@ class Workbench:
 
     # ------------------------------------------------------------------ endpoints
     def health(self) -> dict[str, Any]:
-        """Basic liveness information: usage and word counts."""
+        """Basic liveness information: usage, word counts, and live-model readiness."""
         frame = self._frame()
-        return {"status": "ok", "usages": len(frame), "words": int(frame.word.nunique())}
+        return {
+            "status": "ok",
+            "usages": len(frame),
+            "words": int(frame.word.nunique()),
+            "live_ready": self._live is not None,
+        }
+
+    def warm_live_model(self) -> None:
+        """Lazily train and cache the live Subtask 2 model in a thread-safe manner."""
+        if self._live is None:
+            from semchange.ui.live import LiveModel
+
+            with self._lock:
+                if self._live is None:
+                    self._live = LiveModel(self.data)
 
     def overview(self) -> dict[str, Any]:
         """Headline task scores, the seed mean and the systems comparison."""
@@ -116,9 +130,124 @@ class Workbench:
         )
 
     def ablations(self) -> dict[str, Any]:
-        """Rows of the comparison/ablation table with paired intervals."""
+        """Rows of comparison/ablation tables, unseen-word LOLO scope, and error taxonomy."""
         table = pd.read_csv(self.reference / "results/comparison_dev_cv_seeds_42_100_2026.csv")
-        return _clean({"rows": table.to_dict("records")})
+        lolo = pd.read_csv(self.reference / "results/lolo_unseen_word_summary.csv")
+        err_primary = pd.read_csv(self.reference / "results/error_primary_seed42.csv")
+        err_words = pd.read_csv(self.reference / "results/error_by_word_seed42.csv")
+        seed_stab = self._json("results/seed_stability_seed42.json")
+        return _clean(
+            {
+                "rows": table.to_dict("records"),
+                "lolo": lolo.to_dict("records"),
+                "error_taxonomy": err_primary.to_dict("records"),
+                "error_by_word": err_words.to_dict("records"),
+                "seed_stability": seed_stab,
+            }
+        )
+
+    def exemplary(self) -> dict[str, Any]:
+        """Real out-of-fold successes and representative errors from reference artifacts."""
+        frame = self._frame()
+        wins_spec = [
+            (
+                "fru",
+                "Volodymyr Zelenskyjs fru",
+                "Zelensky's wife, Olena Zelenska, was at the church — clear modern 'wife' usage.",
+            ),
+            (
+                "fru",
+                "Frun från havet",
+                "Refers to Ibsen's play 'The Lady from the Sea' — a title, not someone's wife (correctly rejected).",
+            ),
+            (
+                "förort",
+                "Jiading, en förort till Shanghai",
+                "Neutral geographic suburb of Shanghai (Volvo office) — not Sweden's Million Programme social district.",
+            ),
+            (
+                "herre",
+                "Herrar delegare uti",
+                "1880 formal privileged 'Gentlemen shareholders' — correctly detected on the hardest minority word (7% positive).",
+            ),
+            (
+                "motiv",
+                "konstnärliga motiv",
+                "Artistic motif/subject in visual art or literature — core Subtask 2 sense matched.",
+            ),
+        ]
+        items: list[dict[str, Any]] = []
+        seen_ids: set[str] = set()
+        for word, needle, why_en in wins_spec:
+            hits = frame[
+                (frame.word == word)
+                & (frame.outcome.isin(["true_positive", "true_negative"]))
+                & (frame.text.str.contains(needle, case=False, regex=False))
+            ]
+            if not hits.empty:
+                r = hits.iloc[0]
+                seen_ids.add(str(r["sentence_id"]))
+                items.append(
+                    {
+                        "kind": "success",
+                        "category": "Contextual win",
+                        "word": str(r["word"]),
+                        "sentence_id": str(r["sentence_id"]),
+                        "period_label": str(r["period_label"]),
+                        "text": str(r["text"]),
+                        "start": int(r["start"]),
+                        "end": int(r["end"]),
+                        "label": int(r["label"]),
+                        "prediction": int(r["prediction"]),
+                        "outcome": str(r["outcome"]),
+                        "score": None,
+                        "threshold": None,
+                        "why_en": why_en,
+                    }
+                )
+
+        err_df = pd.read_csv(self.reference / "results/error_examples_seed42.csv")
+        err_why = {
+            "1908": "Decorative architectural motif vs. artistic depiction subject (neighbouring sense).",
+            "1883": "Architectural ornament frieze ('stjernmorsblommor') borders on artistic depiction.",
+            "969": "1912 formal title 'Mrs. Jakobson & Mrs. Lindeberg' — historical title confused for 'wife'.",
+            "9": "Mixed individual and generic sense ('three out of four women interviewed...').",
+            "651": "Physical dumping of barrels in the sea — missed minority sense pattern.",
+            "701": "Dumping remains in a lake — unusual criminal context led to miss near threshold.",
+        }
+        for _, er in err_df.iterrows():
+            hits = frame[
+                (frame.word == er["word"])
+                & (frame.period_label == er["period_label"])
+                & (frame.text == er["text"])
+            ]
+            if hits.empty:
+                continue
+            r = hits.iloc[0]
+            sid = str(r["sentence_id"])
+            if sid in seen_ids:
+                continue
+            seen_ids.add(sid)
+            row_idx = str(er.iloc[0])
+            items.append(
+                {
+                    "kind": "error",
+                    "category": str(er["category"]).replace("_", " "),
+                    "word": str(r["word"]),
+                    "sentence_id": sid,
+                    "period_label": str(r["period_label"]),
+                    "text": str(r["text"]),
+                    "start": int(r["start"]),
+                    "end": int(r["end"]),
+                    "label": int(r["label"]),
+                    "prediction": int(r["prediction"]),
+                    "outcome": str(r["outcome"]),
+                    "score": float(er["score"]),
+                    "threshold": float(er["threshold"]),
+                    "why_en": err_why.get(row_idx, "Representative out-of-fold borderline error."),
+                }
+            )
+        return _clean({"items": items})
 
     def words(self) -> list[str]:
         """Sorted list of the ten target words."""
@@ -150,14 +279,18 @@ class Workbench:
         transitions = []
         for key, g in gold_jsd.items():
             _, left, right = key.rsplit("_", 2)
+            c1 = int(round(sum(gold_counts[word][left].values())))
+            c2 = int(round(sum(gold_counts[word][right].values())))
             eligible = (
-                sum(gold_counts[word][left].values()) >= metrics.MIN_INSTANCES_PER_PERIOD
-                and sum(gold_counts[word][right].values()) >= metrics.MIN_INSTANCES_PER_PERIOD
+                c1 >= metrics.MIN_INSTANCES_PER_PERIOD
+                and c2 >= metrics.MIN_INSTANCES_PER_PERIOD
             )
             transitions.append(
                 {
                     "from": left,
                     "to": right,
+                    "count_1": c1,
+                    "count_2": c2,
                     "gold_jsd": g,
                     "predicted_jsd": pred_jsd[key],
                     "eligible": eligible,
@@ -236,9 +369,5 @@ class Workbench:
             raise ValueError(f"text exceeds {MAX_TEXT_LENGTH} characters")
         if isinstance(start, bool) or isinstance(end, bool) or start is None or end is None:
             raise ValueError("start and end must be integers")
-        if self._live is None:
-            from semchange.ui.live import LiveModel
-
-            with self._lock:
-                self._live = self._live or LiveModel(self.data)
+        self.warm_live_model()
         return _clean(self._live.predict(word, text, int(start), int(end)))

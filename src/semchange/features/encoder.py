@@ -46,17 +46,25 @@ def verify_files(folder: Path, expected: dict[str, str] | None = None) -> None:
 
 
 def fetch(folder: Path | None = None) -> Path:
-    """Download (or find in the HF cache) the pinned snapshot and verify every file hash."""
+    """Find in the local HF cache first, or download the pinned snapshot and verify hashes."""
     from huggingface_hub import snapshot_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
 
-    path = Path(
-        snapshot_download(
-            REPO,
-            revision=REVISION,
-            allow_patterns=list(FILE_SHA256),
-            local_dir=str(folder) if folder else None,
+    def _download(local_only: bool) -> Path:
+        return Path(
+            snapshot_download(
+                REPO,
+                revision=REVISION,
+                allow_patterns=list(FILE_SHA256),
+                local_dir=str(folder) if folder else None,
+                local_files_only=local_only,
+            )
         )
-    )
+
+    try:
+        path = _download(True)
+    except (OSError, ValueError, LocalEntryNotFoundError):
+        path = _download(False)
     verify_files(path)
     return path
 

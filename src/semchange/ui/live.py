@@ -51,7 +51,12 @@ class LiveModel:
         """Train the reference model on all dev rows and load the encoder."""
         self.frame = load_training(data)
         self.spec = PoolingSpec()
-        features = build_features(load_cached_layer_means(self.frame), self.spec)
+        self.encoder = load_encoder("cpu")
+        try:
+            layer_means = load_cached_layer_means(self.frame)
+        except FileNotFoundError:
+            layer_means = extract_layer_means(self.frame, self.encoder, batch_size=16)
+        features = build_features(layer_means, self.spec)
         groups = near_duplicate_groups(self.frame["text"].tolist())
         self.head, self.calibration, _ = calibrated_fit(
             WordSVM,
@@ -62,7 +67,6 @@ class LiveModel:
             seed=42,
             params=CalibrationParams(),
         )
-        self.encoder = load_encoder("cpu")
         self.words = sorted(self.frame.word.unique())
 
     def predict(self, word: str, text: str, start: int, end: int) -> dict[str, object]:

@@ -1,61 +1,329 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SemEval-SV Workbench</title>
-  <link rel="stylesheet" href="/styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SemEval-SV Workbench · Plain-English Semantic Change Explorer</title>
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header>
-    <div class="brand"><span class="logo">SV</span>
-      <div><h1>SemEval-SV Workbench</h1><p>Swedish sense discovery, semantic change and target-sense matching</p></div></div>
-    <button id="theme" type="button" aria-label="Toggle dark mode">Dark mode</button>
-  </header>
-  <nav id="tabs" role="tablist">
-    <button role="tab" data-tab="overview" class="active">Overview</button>
-    <button role="tab" data-tab="senses">Senses &amp; change</button>
-    <button role="tab" data-tab="ablations">Ablations</button>
-    <button role="tab" data-tab="corpus">Corpus explorer</button>
-    <button role="tab" data-tab="studio">Subtask 2 studio</button>
-  </nav>
-  <main>
-    <section id="overview" class="panel active"></section>
-    <section id="senses" class="panel">
-      <div class="row"><label>Target word <select id="sense-word"></select></label></div>
-      <div id="sense-body"></div>
-    </section>
-    <section id="ablations" class="panel"></section>
-    <section id="corpus" class="panel">
-      <div class="row">
-        <label>Word <select id="f-word"><option value="all">all</option></select></label>
-        <label>Period <select id="f-period"><option value="all">all</option></select></label>
-        <label>Outcome <select id="f-outcome">
-          <option value="all">all</option><option value="errors">errors only</option>
-          <option value="false_negative">false negatives</option><option value="false_positive">false positives</option>
-          <option value="true_positive">true positives</option><option value="true_negative">true negatives</option></select></label>
-        <label>Search <input id="f-q" type="search" placeholder="text contains…"></label>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <div class="app-frame">
+    <!-- LEFT MIDNIGHT-NAVY SIDEBAR -->
+    <aside id="nav-rail" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">SV</div>
+          <div>
+            <h1>SemEval-SV Workbench</h1>
+            <p class="brand-sub">Easy Plain-English Explorer</p>
+          </div>
+        </div>
+
+        <nav id="tabs" role="tablist" aria-orientation="vertical">
+          <button class="nav-btn active" role="tab" aria-selected="true" data-tab="overview" type="button">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg>
+            </span>
+            <span>
+              <strong>Start Here</strong>
+              <small>Project overview &amp; words</small>
+            </span>
+          </button>
+
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="senses" type="button">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <span>
+              <strong>Word Timelines</strong>
+              <small>Track progression 1880–2023</small>
+            </span>
+          </button>
+
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="corpus" type="button">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 18.5V5.5"/></svg>
+            </span>
+            <span>
+              <strong>Read Examples</strong>
+              <small>1,983 sample cases + English</small>
+            </span>
+          </button>
+
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="studio" type="button">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v5l-5 8.5A2 2 0 0 0 6.7 19.5h10.6a2 2 0 0 0 1.7-3L14 8V3"/></svg>
+            </span>
+            <span>
+              <strong>Test Sentences</strong>
+              <small>Try the live AI detector</small>
+            </span>
+          </button>
+
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="ablations" type="button">
+            <span class="nav-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l1.6 3.3 3.6.5-2.6 2.5.6 3.6L12 15.2l-3.2 1.7.6-3.6L6.8 10.8l3.6-.5z"/></svg>
+            </span>
+            <span>
+              <strong>Model Leaderboard</strong>
+              <small>Compare &amp; discover accuracy</small>
+            </span>
+          </button>
+        </nav>
+
+        <section class="why-card" aria-label="Why Swedish dataset">
+          <div class="why-head">
+            <span class="why-bulb" aria-hidden="true">💡</span>
+            <h2>Why Swedish?</h2>
+          </div>
+          <p>
+            This benchmark evaluates real Swedish sentences from 1880–2023 as required by SemEval-2027 Task 3. You do not need to speak Swedish—English meanings and guides are built in everywhere.
+          </p>
+          <button id="learn-more-btn" type="button" class="why-btn">Learn More →</button>
+        </section>
       </div>
-      <div id="corpus-meta" class="muted"></div>
-      <div id="corpus-rows"></div>
-      <div class="row"><button id="prev" type="button">Previous</button><button id="next" type="button">Next</button></div>
-    </section>
-    <section id="studio" class="panel">
-      <p class="muted">Classifies a usage with the reference model trained on all development rows (loads the encoder on first use; restricted to the ten trained words).</p>
-      <div class="row">
-        <label>Word <select id="s-word"></select></label>
+
+      <!-- Subtle Stockholm-inspired Nordic silhouette footer in sidebar -->
+      <div class="sidebar-bottom">
+        <svg class="skyline" viewBox="0 0 260 64" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 64V44h16v-8h10v8h12V28h8l4-14 4 14h6v16h18V36h22v8h14V24h16v20h20V32h14v12h18V18l6-10 6 10v26h18V34h24v10h16v20H0z" fill="currentColor"/>
+        </svg>
+        <div class="sidebar-foot">
+          <strong>SemEval-2027 Task 3</strong>
+          <span>Swedish Development Evaluation</span>
+        </div>
       </div>
-      <p id="s-def" class="muted"></p>
-      <label class="block">Sentence <textarea id="s-text" rows="3" maxlength="8000"></textarea></label>
-      <div class="row">
-        <button id="s-mark" type="button">Use selected text as target</button>
-        <span>Target: <code id="s-target">none</code></span>
-        <button id="s-run" type="button" class="primary">Classify</button>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <!-- RIGHT WORKSPACE COLUMN -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="nav-toggle" class="icon-btn mobile-only" type="button" aria-label="Toggle navigation" aria-expanded="false">
+            <span class="hamburger" aria-hidden="true"></span>
+          </button>
+          <span class="crumb-title" id="topbar-crumb">Home · Plain-English Project Guide</span>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="status-pill" class="status-pill" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">Loading data…</span>
+          </span>
+          <button id="guide-mode" class="btn btn-pill btn-guide" type="button" aria-pressed="true" title="Toggle Plain English Guide vs. Academic View">
+            <span aria-hidden="true">🌐</span>
+            <span id="guide-mode-label">Plain English: ON</span>
+          </button>
+          <button id="projector-mode" class="btn btn-pill btn-guide" type="button" aria-pressed="false" title="Enlarge text and charts for projector / classroom presentation">
+            <span aria-hidden="true">📽️</span>
+            <span id="projector-label">Projector Text</span>
+          </button>
+          <button id="theme" class="btn btn-pill btn-theme" type="button" aria-label="Toggle dark mode">
+            <span id="theme-ico" aria-hidden="true">🌙</span>
+            <span id="theme-label">Dark</span>
+          </button>
+          <span class="avatar-badge" title="SemEval-SV Project Team">SV</span>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-pane" tabindex="-1">
+        <!-- TAB 1: START HERE / HOME -->
+        <section id="overview" class="panel active" role="tabpanel"></section>
+
+        <!-- TAB 2: WORD TIMELINES -->
+        <section id="senses" class="panel" role="tabpanel" hidden>
+          <div class="page-head">
+            <div>
+              <h2><span class="head-spark" aria-hidden="true">🕒</span> How Each Word's Meaning Changed Over Time</h2>
+              <p class="muted" id="senses-lead">
+                Pick any Swedish word (with its English meaning) to inspect how its senses evolved across 1880–2023.
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="pill-bar-row">
+              <div class="pill-bar"><span aria-hidden="true">🔍</span> Step 1 · Select a Target Word</div>
+              <div class="word-pick-wrap">
+                <select id="sense-word" aria-label="Pick a target word"></select>
+              </div>
+            </div>
+            <div id="sense-story" style="margin-top:12px"></div>
+          </div>
+
+          <div id="sense-body"></div>
+        </section>
+
+        <!-- TAB 3: READ EXAMPLES -->
+        <section id="corpus" class="panel" role="tabpanel" hidden>
+          <div class="page-head">
+            <div>
+              <h2><span class="head-spark" aria-hidden="true">📖</span> Read Real Sentences (With English Guides)</h2>
+              <p class="muted" id="corpus-lead">
+                Browse all 1,983 Swedish sentences from 1880–2023, see the English question &amp; word clues, inspect AI errors, or test any row live.
+              </p>
+            </div>
+          </div>
+
+          <div class="card filter-card">
+            <div class="pill-bar-row">
+              <div class="pill-bar"><span aria-hidden="true">🎛️</span> Step 1 · Filter by Word, Era, or AI Verdict</div>
+              <div id="corpus-meta" class="meta-bar"></div>
+            </div>
+
+            <div class="quick-pills" id="corpus-quick-pills" role="group" aria-label="Quick filters">
+              <button type="button" class="chip active" data-quick="all">All 1,983 sentences</button>
+              <button type="button" class="chip" data-quick="exemplary">★ Exemplary Outcomes</button>
+              <button type="button" class="chip" data-quick="errors">Only AI mistakes</button>
+              <button type="button" class="chip" data-quick="correct">Only AI correct answers</button>
+              <button type="button" class="chip" data-quick="1912-1915">Historical (1912–1915)</button>
+              <button type="button" class="chip" data-quick="2022-2023">Modern (2022–2023)</button>
+            </div>
+
+            <div class="filter-grid">
+              <label class="field">
+                <span>Target word (Swedish + English)</span>
+                <select id="f-word"><option value="all">All 10 words</option></select>
+              </label>
+              <label class="field">
+                <span>Time period</span>
+                <select id="f-period"><option value="all">All periods (1880–2023)</option></select>
+              </label>
+              <label class="field">
+                <span>AI answer check</span>
+                <select id="f-outcome">
+                  <option value="all">Everything (Right &amp; Wrong)</option>
+                  <option value="errors">Only AI Mistakes</option>
+                  <option value="false_negative">AI Missed Target Meaning (FN)</option>
+                  <option value="false_positive">AI False Alarm (FP)</option>
+                  <option value="true_positive">AI Correct: Uses Target Meaning (TP)</option>
+                  <option value="true_negative">AI Correct: Different Meaning (TN)</option>
+                </select>
+              </label>
+              <label class="field grow">
+                <span>Search inside sentence text</span>
+                <input id="f-q" type="search" placeholder="Type Swedish or place word (e.g. fru, Volvo, skolan)…" />
+              </label>
+            </div>
+          </div>
+
+          <div class="pill-bar-row" style="margin-bottom:-6px">
+            <div class="pill-bar pill-bar-soft"><span aria-hidden="true">📝</span> Step 2 · Matching Corpus Sentences</div>
+          </div>
+
+          <div id="corpus-rows"></div>
+
+          <div class="card pager">
+            <button id="prev" class="btn btn-pill" type="button">← Previous page</button>
+            <span id="page-info" class="muted"></span>
+            <button id="next" class="btn btn-pill" type="button">Next page →</button>
+          </div>
+        </section>
+
+        <!-- TAB 4: TEST SENTENCES LIVE -->
+        <section id="studio" class="panel" role="tabpanel" hidden>
+          <div class="page-head">
+            <div>
+              <h2><span class="head-spark" aria-hidden="true">🧪</span> Test a Sentence Live with AI</h2>
+              <p class="muted">
+                Pick a ready-made English-explained preset below—or paste any Swedish sentence with one of the 10 target words—to test whether it matches the target meaning.
+              </p>
+            </div>
+          </div>
+
+          <div class="split-2">
+            <div class="card">
+              <div class="pill-bar" style="margin-bottom:10px">Step 1 · Quick Start Example (Optional)</div>
+              <p class="muted small-gap">Pick a real historical or modern sentence with its English translation already loaded:</p>
+              <div id="preset-buttons" class="preset-grid"></div>
+
+              <div class="divider"></div>
+
+              <div class="pill-bar" style="margin-bottom:10px">Step 2 · Choose Word &amp; Target Meaning</div>
+              <label class="field">
+                <span>Target word (trained per-word heads exist for these 10 lemmas)</span>
+                <select id="s-word"></select>
+              </label>
+              <div id="s-def" class="def-box"></div>
+
+              <div class="divider"></div>
+
+              <div class="pill-bar" style="margin-bottom:10px">Step 3 · Sentence &amp; Target Highlight</div>
+              <label class="field">
+                <span>Swedish sentence (edit or paste text below)</span>
+                <textarea id="s-text" rows="4" maxlength="8000" placeholder="Enter a Swedish sentence containing the word…"></textarea>
+              </label>
+
+              <div class="row wrap-gap" style="margin-top:8px">
+                <button id="s-auto" class="btn btn-pill btn-sm" type="button">Auto-find word</button>
+                <button id="s-mark" class="btn btn-pill btn-sm" type="button">Use text selection</button>
+                <span class="selected-pill">Selected: <code id="s-target">none</code></span>
+              </div>
+
+              <div class="token-area">
+                <div class="muted" style="font-size:0.88rem;margin-bottom:6px">Or simply click any word pill below to pick the exact occurrence:</div>
+                <div id="s-tokens" class="token-chips"></div>
+              </div>
+
+              <div class="preview-box" id="s-preview"></div>
+
+              <div class="run-bar">
+                <button id="s-run" type="button" class="btn primary">Check Meaning with Live AI</button>
+                <span class="muted">Offline XLM-R + calibrated SVM (~1s after warm-up).</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="pill-bar" style="margin-bottom:12px">Step 4 · AI Answer &amp; Explanation</div>
+              <div id="s-out" class="studio-result">
+                <div class="empty-guide">
+                  <strong>Ready when you are!</strong>
+                  <p>Pick a preset example on the left, or choose a word and sentence, then press <strong>Check Meaning with Live AI</strong>.</p>
+                </div>
+                <div class="step-guide-list">
+                  <div class="step-guide-item"><span class="step-guide-num">1</span><div><strong>Reads Context Window:</strong> Takes up to 160 characters on each side of the highlighted word.</div></div>
+                  <div class="step-guide-item"><span class="step-guide-num">2</span><div><strong>Extracts XLM-R Vectors:</strong> Averages the target sub-tokens from frozen transformer layers 5–12 (1,536 dims).</div></div>
+                  <div class="step-guide-item"><span class="step-guide-num">3</span><div><strong>Applies Calibrated Threshold:</strong> Scores with the word's polynomial SVM and checks against its calibrated cutoff.</div></div>
+                  <div class="step-guide-item"><span class="step-guide-num">4</span><div><strong>Demo Tip:</strong> Compare preset <em>fru — Modern 'wife'</em> vs. <em>fru — Historical 'Mrs.'</em> to prove the AI uses context rather than word memorization.</div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: MODEL LEADERBOARD (ABLATIONS) -->
+        <section id="ablations" class="panel" role="tabpanel" hidden></section>
+      </main>
+
+      <footer class="site-footer muted">
+        SemEval-2027 Task 3 &nbsp;|&nbsp; Swedish Development Evaluation &nbsp;|&nbsp; Zero hidden-test scores claimed &nbsp;|&nbsp; Offline XLM-R + Per-Word Calibrated SVM
+      </footer>
+    </div>
+  </div>
+
+  <!-- HELP MODAL ("Learn More ->") -->
+  <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="pill-bar" id="help-modal-title">💡 About SemEval-2027 Task 3 &amp; This Project</div>
+        <button id="close-modal-btn" type="button" class="btn btn-pill btn-sm">Close ✕</button>
       </div>
-      <div id="s-out" class="card" hidden></div>
-    </section>
-  </main>
-  <footer class="muted">Scores are development cross-validation results, not hidden-test results.</footer>
+      <div class="modal-body">
+        <p><strong>What is Semantic Change?</strong> Words gain new meanings and lose old ones over decades. For example, Swedish <em>"fru"</em> used to be a formal title (<em>Mrs.</em>), whereas today it primarily means <em>wife</em>.</p>
+        <p><strong>What are the 3 Tasks?</strong></p>
+        <ul>
+          <li><strong>Task 1a (Sense Discovery):</strong> Group sentences into meanings automatically without labels (B-cubed F1: <strong>66.9%</strong>).</li>
+          <li><strong>Task 1b (Change Over Time):</strong> Track how strongly meanings shifted from era to era between 1880 and 2023 (Spearman correlation: <strong>0.423</strong>).</li>
+          <li><strong>Task 2 (Target Meaning Match):</strong> Given a specific definition, classify whether a sentence expresses that meaning (<strong>76.3%</strong> seed 42 / <strong>74.6% ± 1.5%</strong> 3-seed average).</li>
+        </ul>
+        <p><strong>Why Swedish?</strong> SemEval-2027 Task 3 benchmarks Swedish historical/modern corpora (1,983 usages across 10 words). This dashboard keeps the required Swedish data intact while adding plain-English translations and explanations everywhere.</p>
+      </div>
+    </div>
+  </div>
+
   <script src="/app.js"></script>
 </body>
 </html>

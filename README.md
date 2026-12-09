@@ -151,13 +151,14 @@ src/semchange/
   models/     per-word SVM, threshold calibration, classical baselines, clustering
   eval/       official metrics (checked against the vendored evaluator), CV protocols, bootstrap/sign-flip
   pipelines/  subtask1, subtask2, compare, reproduce, error analysis
-  ui/         offline workbench (server + static page + live model)
+  ui/         interactive workbench (server + static 5-tab explorer + live model)
   _vendor/    official evaluator, unmodified, with provenance
-configs/  data/raw/dev/SV/  reference/  notebooks/  tests/  docs/decisions/
+configs/  data/raw/dev/SV/  reference/  report/  notebooks/  scripts/  tests/  docs/decisions/
 ```
 
 `reference/legacy/` holds the original project's golden outputs (with checksums) used by the parity tests
-and the workbench. `docs/decisions/` records every design decision (ADRs 0001–0020).
+and the workbench. `report/` holds the LaTeX paper sources (`main.tex`, sections, generated tables and
+figures via `scripts/make_report_assets.py`). `docs/decisions/` records every design decision (ADRs 0001–0028).
 
 ## Data and provenance
 
@@ -169,7 +170,7 @@ Check the shared-task terms before redistributing the data outside this project.
 ## Tests
 
 ```bash
-uv run pytest                                       # fast tier (89 tests)
+uv run pytest                                       # fast tier (90 tests)
 uv run pytest -m "slow and network"                 # reproduction parity (downloads the encoder once)
 uv run pytest --nbmake notebooks/*.ipynb            # execute all notebooks
 uv run ruff check . && uv run ruff format --check . && uv run mypy

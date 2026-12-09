@@ -3,7 +3,7 @@
 All scores are **development-set cross-validation** results on the ten Swedish development words (1,983
 usages). No hidden-test score exists. "Official F1" is the task metric: two-class macro F1 within each
 word, averaged over words. Seeds 42/100/2026 unless stated. Every experiment below is also recorded in
-`docs/decisions/` (ADRs 0001-0027) with its numbers in `reference/results/`.
+`docs/decisions/` (ADRs 0001-0028) with its numbers in `reference/results/`.
 
 ## 1. Headline
 
@@ -35,23 +35,28 @@ Same grouped splits for every system. "Δ" is the paired difference against the 
 
 | System | Official F1 | Δ vs reference | Note |
 |---|---|---|---|
-| Majority class | 0.454 | -0.291 | CI excl. 0 |
-| TF-IDF + logistic regression | 0.653 | -0.093 | CI excl. 0 |
-| TF-IDF + linear SVM | 0.659 | -0.087 | CI excl. 0 |
+| Majority class | 0.454 | -0.291 | CI excl. 0; Holm p = 0.012 |
+| BM25 definition retrieval (Asg. 2) | 0.458 | -0.288 | CI excl. 0; Holm p = 0.012 |
+| Dense (XLM-R cosine) retrieval | 0.459 | -0.287 | CI excl. 0; Holm p = 0.012 |
+| RRF hybrid retrieval (Asg. 2) | 0.468 | -0.278 | CI excl. 0; Holm p = 0.012 |
+| TF-IDF + logistic regression | 0.653 | -0.093 | CI excl. 0; Holm p = 0.020 |
+| TF-IDF + linear SVM | 0.659 | -0.087 | CI excl. 0; Holm p = 0.020 |
 | **Reference: frozen XLM-R + per-word poly SVM** | **0.746** | | |
-| Layers 9-12 only | 0.735 | -0.011 | within noise |
-| Layers 5-8 only | 0.731 | -0.015 | CI excl. 0 |
-| Whole-window pooling | 0.716 | -0.030 | within noise |
-| No feature scaling | 0.715 | -0.030 | within noise |
-| Linear kernel | 0.735 | -0.011 | within noise |
-| No class weights | 0.738 | -0.008 | within noise |
-| Global threshold only | 0.726 | -0.020 | CI excl. 0 |
-| Per-word threshold only | 0.747 | +0.001 | within noise |
-| No calibration (threshold 0.5) | 0.713 | -0.032 | CI excl. 0 |
+| Layers 9-12 only | 0.735 | -0.011 | within noise (Holm p = 0.691) |
+| Layers 5-8 only | 0.731 | -0.015 | CI excl. 0; Holm p = 0.422 |
+| Whole-window pooling | 0.716 | -0.030 | within noise (Holm p = 0.691) |
+| No feature scaling | 0.715 | -0.030 | within noise (Holm p = 0.691) |
+| Linear kernel | 0.735 | -0.011 | within noise (Holm p = 0.691) |
+| No class weights | 0.738 | -0.007 | within noise (Holm p = 0.691) |
+| Global threshold only | 0.726 | -0.020 | CI excl. 0; Holm p = 0.053 |
+| Per-word threshold only | 0.747 | +0.001 | within noise (Holm p = 0.900) |
+| No calibration (threshold 0.5) | 0.713 | -0.032 | CI excl. 0; Holm p = 0.422 |
 
 Reading: the majority rule has 0.82 pooled accuracy but 0.45 official F1, so the metric exposes
-minority-class failure. Contextual embeddings add about 9 F1 points over classical TF-IDF. Threshold
-calibration is the component with the clearest contribution.
+minority-class failure. Contextual embeddings add about 9 F1 points over classical TF-IDF and ~28 points
+over definition retrieval (all 6 baselines are significantly worse after Holm correction, p <= 0.020).
+Threshold calibration shows the largest ablation effect (-0.032 without calibration; closest after Holm
+correction is global threshold only at p = 0.053).
 
 ## 4. Attempts to improve Subtask 2 on seen words
 
@@ -130,12 +135,12 @@ quota); it is not proven impossible.
 **Engineering and tooling**
 - Four notebooks (data overview, selective EDA with observation, interpretation and modelling implication,
   baselines, error analysis) that run clean against the package.
-- An offline workbench rebuilt in about 600 lines (overview, senses and change, ablations, corpus explorer,
-  live Subtask 2 studio), with tests for routing, filters, limits and path traversal.
+- An interactive 5-tab local workbench (overview, senses and change, corpus explorer, live Subtask 2 studio,
+  and model/error leaderboard), with tests for routing, filters, limits, live studio, and path traversal.
 - An optional Colab GPU runner (feature extraction 8 s on a T4 vs 80 s on CPU), hardened after real failures:
   readiness wait, transfer retries with fallback, no silence limit, and redaction of URLs and tokens. It
   stores and reads no credentials.
-- 89 fast tests plus slow parity tests, ruff and mypy clean, and 28 decision records.
+- 90 fast tests plus 5 slow parity tests, ruff and mypy clean, and 28 decision records.
 
 ## 7. Limitations
 
@@ -147,8 +152,8 @@ quota); it is not proven impossible.
   verify. It is kept outside the project repo and should be checked before any submission.
 - The shared-task data terms are unverified; the Swedish files are committed in the local repo.
 - The fine-tuned cross-encoder was not brought to convergence (see section 5).
-- Subtask 1 scores were not improved, and the retrieval baselines (BM25, dense) from the original project were
-  not carried over.
+- Subtask 1 scores were not improved; leave-one-period-out was not run (for retrieval baselines, pinned
+  XLM-R replaces multilingual E5 so all systems share one encoder).
 
 ## 8. Reproduce
 

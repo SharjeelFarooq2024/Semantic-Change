@@ -54,7 +54,7 @@ def test_exemplary_outcomes_and_ablations_scope(wb):
     status_ab, _, raw_ab = _get(wb, "/api/ablations")
     assert status_ab == 200
     ab = json.loads(raw_ab)
-    assert len(ab["rows"]) >= 10
+    assert len(ab["rows"]) == 16
     assert len(ab["lolo"]) >= 4
     assert len(ab["error_taxonomy"]) == 4
     assert ab["seed_stability"]["wrong_in_0_of_3_seeds"] == 1653
@@ -86,6 +86,8 @@ def test_static_serving_and_path_traversal_blocked(wb):
     assert ctype_js.startswith("text/javascript") or "javascript" in ctype_js
     js_text = raw_js.decode("utf-8")
     assert "WORD_INFO" in js_text and "STUDIO_PRESETS" in js_text
+    assert "16-Model" in js_text and "17-Model" not in js_text
+    assert "abl_fixed_threshold" in js_text
     for word in (
         "dumpa", "exportera", "fru", "fröken", "förort",
         "herre", "kvinna", "motiv", "skär", "suga",

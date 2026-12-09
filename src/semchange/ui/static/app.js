@@ -527,7 +527,7 @@ async function renderOverview() {
           <div class="word-note">${esc(plain ? info.story : info.defEn)}</div>
           <div class="word-bar-bg"><div class="word-bar-fill" style="width:${Math.round(score * 100)}%"></div></div>
           <div class="word-tile-foot">
-            <span class="muted">AI F1: <strong>${pct(score)}</strong></span>
+            <span class="muted">Seed-42 F1: <strong>${pct(score)}</strong></span>
             <div class="word-actions">
               <button type="button" class="btn btn-ghost btn-sm" data-go-word="${esc(w)}" data-go-tab="senses">Timeline</button>
               <button type="button" class="btn btn-ghost btn-sm" data-go-word="${esc(w)}" data-go-tab="corpus">Examples</button>
@@ -561,7 +561,7 @@ async function renderOverview() {
         <div class="tint-head"><span class="ico-circle" aria-hidden="true">🧪</span><div><strong>3. Test Sentences →</strong><div class="muted">Try presets or your own sentence with Live AI.</div></div></div>
       </button>
       <button type="button" class="tint-card tint-amber goal-btn" data-jump="ablations">
-        <div class="tint-head"><span class="ico-circle" aria-hidden="true">🏆</span><div><strong>4. Leaderboard →</strong><div class="muted">Compare all 17 models &amp; export CSV results.</div></div></div>
+        <div class="tint-head"><span class="ico-circle" aria-hidden="true">🏆</span><div><strong>4. Leaderboard →</strong><div class="muted">Compare all 16 models &amp; export CSV results.</div></div></div>
       </button>
     </div>
 
@@ -633,7 +633,7 @@ async function renderOverview() {
     <div class="card">
       <div class="pill-bar-row">
         <div class="pill-bar"><span aria-hidden="true">📚</span> The 10 Tracked Swedish Words (Translated &amp; Explained)</div>
-        <span class="muted">Sorted from easiest to hardest for AI</span>
+        <span class="muted">Sorted from easiest to hardest (Seed-42 F1; 3-seed mean: 74.6%)</span>
       </div>
       <div class="word-grid">${wordTiles}</div>
     </div>
@@ -641,7 +641,7 @@ async function renderOverview() {
     <div class="card">
       <div class="pill-bar-row" style="margin-bottom:10px">
         <div class="pill-bar"><span aria-hidden="true">📊</span> ${plain ? "Why Context AI Beats Simple Keyword Counting" : "Baseline Comparison (3-Seed Mean)"}</div>
-        <button type="button" class="btn btn-pill btn-sm" id="overview-open-board">See Full 17-Model Table →</button>
+        <button type="button" class="btn btn-pill btn-sm" id="overview-open-board">See Full 16-Model Table →</button>
       </div>
       <p class="muted small-gap">${
         plain
@@ -682,6 +682,15 @@ function plainSystemName(sys) {
     tfidf_logreg: "Word counts (Logistic Reg)",
     tfidf_linear_svm: "Word counts (Linear SVM)",
     frozen_svm: "Our XLM-R Context AI ★",
+    abl_upper_only: "Ablation: Upper layers only (9–12)",
+    abl_middle_only: "Ablation: Middle layers only (5–8)",
+    abl_context_pooling: "Ablation: Whole-window pooling",
+    abl_no_scaling: "Ablation: No feature scaling",
+    abl_linear_kernel: "Ablation: Linear kernel",
+    abl_no_class_weight: "Ablation: No balanced class weights",
+    abl_global_threshold: "Ablation: Global cutoff only",
+    abl_local_threshold: "Ablation: Per-word cutoff only",
+    abl_fixed_threshold: "Ablation: No calibration (fixed 0.5 cutoff)",
   }[sys] || sys;
 }
 

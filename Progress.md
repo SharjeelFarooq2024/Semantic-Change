@@ -30,7 +30,7 @@ Everything here is a **development-set** study; no hidden-test score exists.
 | Subtask 1 | 1a B-cubed F1 **0.6694**; 1b Spearman **0.4229** |
 | Unseen words | **No working system** (best attempt 0.574 mean within-word AUC, below the 0.60 bar set in advance) |
 | Honest status | Same accuracy as the original team's model; gains are in correctness, reproducibility, evidence quality and understanding |
-| Code state | 89 fast tests pass, ruff and mypy clean, every public symbol has a docstring, 28 decision records |
+| Code state | 90 fast tests pass (+5 slow parity tests), ruff and mypy clean, every public symbol has a docstring, 28 decision records |
 | Compute used | Laptop CPU (12 logical cores, 7.2 GB RAM); free-tier Google Colab T4 GPU |
 
 What the project is, in one paragraph: a team's three-assignment codebase was re-implemented from scratch as one
@@ -218,7 +218,7 @@ förort 0.827, herre 0.585, kvinna 0.836, motiv 0.920, skär 0.673, suga 0.880.
 | Whole-window pooling instead of target sub-words | 0.7159 | 0.0146 | -0.0298 | [-0.0708, +0.0096] | no |
 | No feature scaling | 0.7154 | 0.0046 | -0.0303 | [-0.0650, +0.0024] | no |
 | Linear kernel | 0.7352 | 0.0060 | -0.0105 | [-0.0220, +0.0004] | no |
-| No class weights | 0.7381 | 0.0145 | -0.0076 | [-0.0154, +0.0012] | no |
+| No class weights | 0.7384 | 0.0145 | -0.0073 | [-0.0159, +0.0028] | no |
 | Global threshold only | 0.7259 | 0.0212 | -0.0198 | [-0.0366, -0.0064] | yes |
 | Per-word threshold only | 0.7465 | 0.0027 | +0.0008 | [-0.0133, +0.0150] | no |
 | No calibration (fixed 0.5) | 0.7134 | 0.0088 | -0.0323 | [-0.0638, -0.0065] | yes |
@@ -439,7 +439,7 @@ Write the README for someone who has never seen the project. Required, in this o
    definition sources and licences (CC-BY-4.0 for sentences; the definitions' licence is **unverified**); the task
    website's CC BY-NC-ND notice applies to the website content, not stated for the data. Say plainly to check terms
    before redistributing.
-10. **Testing and quality**: `uv run pytest` (89 fast tests), slow parity tests (`-m "slow and network"`), notebooks
+10. **Testing and quality**: `uv run pytest` (90 fast tests), slow parity tests (`-m "slow and network"`), notebooks
     with `--nbmake`, `ruff`, `mypy`, docstring enforcement.
 11. **Reproducibility notes**: seeds, nested CV, in-project fold algorithm (ADR 0018), numbers identical across CPU/
     GPU/wheel; GPU runs of new code may flip a few borderline predictions.
@@ -471,7 +471,7 @@ Keep claims identical to this file. Do not add badges, leaderboards or performan
 Ten words and about 2,000 usages (wide intervals; differences under about two F1 points are not reliable); dev-CV
 only and the architecture was selected on this data; per-word heads need labelled examples of each word; the
 English data are synthetic and the definitions' licence is unverified; the shared-task data terms are unverified;
-one seed for the cross-encoder; free-tier compute; retrieval baselines of the original project were not carried over;
+one seed for the cross-encoder; free-tier compute; retrieval baselines use pinned XLM-R instead of mE5 (ADR 0028);
 Subtask 1 was not improved; leave-one-period-out was not run.
 
 ### 12.4 Self-check before finishing
@@ -536,8 +536,9 @@ semantic_change/
   reference/results/ all result tables (below)
   notebooks/     01_data_overview, 02_selective_eda, 03_baselines, 04_error_analysis (.py and .ipynb pairs)
   tests/         unit/, integration/, parity/
-  scripts/       extract_dev_features.py (developer helper)
-  docs/decisions/  ADRs 0001-0027
+  scripts/       extract_dev_features.py, make_report_assets.py (tables & figures into report/)
+  report/        LaTeX paper source (main.tex, sections/, tables/, figures/, references.bib)
+  docs/decisions/  ADRs 0001-0028
 ```
 
 `reference/results/`: `comparison_dev_cv_seeds_42_100_2026.csv` (section 6.1-6.2); `sweep_layers_seeds_42_100_2026.csv`,
@@ -555,7 +556,7 @@ metric (with the multi-sense addendum); 0011 data in repo; 0012 splits; 0013 UI;
 0016 legacy reference; 0017 honest reporting; 0018 in-project group k-fold; 0019 Colab runner scope; 0020 UI rebuilt
 lean; 0021 frozen-feature sweeps; 0022 unseen-word generalisation; 0023 unseen-word negative result; 0024
 pre-declared ensembles; 0025 pre-registered fusion; 0026 English-transfer pre-registration and repair log; 0027
-frozen pair-classifier pre-registration and result.
+frozen pair-classifier pre-registration and result; 0028 close evaluation gaps before the final paper.
 
 **Commands** (run from this folder, after `uv sync --extra dev --extra notebooks`):
 ```bash
@@ -588,10 +589,10 @@ a failed run reported as invalid rather than hidden; every seen-word score repor
 found that the English data can be joined to definitions (100% coverage) and that frozen features carry real
 definition-matching signal there (AUC 0.72), with weak transfer to Swedish (0.574).
 **Engineering:** four notebooks (EDA with the observation-interpretation-implication format, baselines, error
-analysis); an offline workbench of about 600 lines (overview, senses and change, ablations, corpus explorer, live
-studio) with tests; an optional Colab GPU runner hardened against real failures (readiness wait, transfer retries,
+analysis); an interactive workbench (overview, senses and change, ablations, corpus explorer, live studio) with tests;
+an optional Colab GPU runner hardened against real failures (readiness wait, transfer retries,
 no silence limit, URL/token redaction, no credential handling); docstrings on every public symbol, enforced by
-ruff; 89 fast tests plus slow parity tests; 28 decision records.
+ruff; 90 fast tests plus 5 slow parity tests; 28 decision records.
 **Practical lessons worth one paragraph in the report:** free-tier Colab can leave untracked VMs after a timed-out
 provisioning call; heavy debugging jobs belong on the GPU, not on a small laptop (a local job once exhausted RAM).
 

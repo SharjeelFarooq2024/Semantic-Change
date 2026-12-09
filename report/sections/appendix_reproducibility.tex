@@ -18,6 +18,7 @@ Command & Output \\
 \texttt{semchange run configs/lolo\_*.yaml} & unseen-word (leave-one-lemma-out) systems \\
 \texttt{semchange colab run configs/finetune\_multitask.yaml} & fine-tuned model (GPU) \\
 \texttt{semchange colab run configs/transfer\_frozen\_en\_to\_sv.yaml} & English-to-Swedish transfer (GPU) \\
+\texttt{semchange ui --open-browser} & local 5-tab workbench and live Subtask~2 prediction studio \\
 \texttt{python scripts/make\_report\_assets.py} & every table and figure of this paper, from \texttt{reference/results/} \\
 \texttt{pytest} & fast test suite; \texttt{pytest -m "slow and network"} runs the parity tests \\
 \bottomrule
@@ -27,9 +28,10 @@ Command & Output \\
 \paragraph{Artefacts.}
 Each run writes a self-describing folder (\texttt{runs/}) with the configuration, metrics, all
 out-of-fold predictions, the environment and the git revision. The tables used in this paper are copied
-to \texttt{reference/results/}, and the original project's golden outputs, with checksums, are in
-\texttt{reference/legacy/}. Every design decision, including each pre-registration and its outcome, is recorded
-in \texttt{docs/decisions/} (records 0001--0028). The Swedish development data are in
+to \texttt{reference/results/}, the original project's golden outputs, with checksums, are in
+\texttt{reference/legacy/}, the exploratory and analysis notebooks are in \texttt{notebooks/}, and the
+interactive local demonstration UI lives in \texttt{src/semchange/ui/}. Every design decision, including
+each pre-registration and its outcome, is recorded in \texttt{docs/decisions/} (records 0001--0028). The Swedish development data are in
 \texttt{data/raw/dev/SV/} with SHA-256 checksums. Check the shared-task terms before redistributing them.
 Encoder weights are not redistributed: they are downloaded at a pinned revision. The English synthetic data
 are downloaded at run time with checksums and are not stored.
